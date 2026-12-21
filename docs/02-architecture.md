@@ -1,0 +1,174 @@
+# 02. Architektura i projekt
+
+Status: **zatwierdzone** · Ostatnia aktualizacja: 2026-12-21
+
+## 1. Przegląd
+```mermaid
+flowchart LR
+  B[Przeglądarka<br/>Vue 3 SPA] -- "supabase-js (JWT użytkownika)" --> API[Supabase API<br/>PostgREST + Auth]
+  API --> PG[(Postgres<br/>RLS + constraints + triggers)]
+  B -- "functions.invoke (JWT)" --> EF[Edge Function<br/>admin-users]
+  EF -- "service_role" --> AUTH[Auth Admin API]
+  EF --> PG
+  V[Vercel<br/>hosting statyczny] -. serwuje pliki .-> B
+```
+- **Frontend:** Vue 3 + Vite, TypeScript, Vue Router, Nuxt UI (Tailwind, wersja dla Vue/Vite), FullCalendar (`@fullcalendar/vue3`, timeGrid), Zod, `@supabase/supabase-js`. Aplikacja to SPA budowane do plików statycznych.
+- **Backend:** Supabase:
+  - **Postgres 15+ i PostgREST.** PostgREST wystawia REST API na podstawie schematu bazy, a uprawnienia (RLS) i reguły biznesowe (constrainty, triggery) egzekwuje Postgres. To jest nasz backend dla całego CRUD-a.
+  - **Auth** (e-mail + hasło, rejestracja publiczna wyłączona).
+  - **Edge Function `admin-users`** (TypeScript, Deno) do operacji, które wymagają klucza `service_role`: zakładanie kont pracowników, zmiana roli, dezaktywacja.
+- **Hosting:** Vercel (pliki statyczne SPA) + Supabase Cloud (baza, Auth, Edge Functions). Na razie wszystko działa lokalnie.
+
+### Dlaczego taki stack
+- **Supabase** daje gotowe Auth, hostowanego Postgresa, migracje i funkcje serverless, więc czas idzie na logikę domenową, a nie na infrastrukturę.
+- **Reguły w bazie.** Uprawnienia (RLS) i reguły biznesowe siedzą w Postgresie, więc obowiązują każdego klienta API, nie tylko nasz frontend. Brak podwójnych rezerwacji da się zagwarantować tylko w bazie (patrz § 2), więc i tak musi tam być.
+- **Vue SPA zamiast Nuxta.** Aplikacja jest w całości za logowaniem, więc SSR i SEO nic nie dają, a SSR z Supabase Auth (sesja w cookies) to dodatkowa złożoność. Jedyny kod serwerowy, którego potrzebujemy, to operacje na kontach, a do tego wystarcza Edge Function. Front jest więc tylko frontem, a cały backend jest w jednym miejscu.
+- **Koszt:** logika w SQL jest mniej widoczna niż kod aplikacji, więc reguły są opisane w tym dokumencie. Supabase Auth i Edge Functions to pewne uzależnienie od dostawcy, ale sama baza to zwykły Postgres.
+
+### Gdzie jest backend: zasada podziału
+| Operacja | Droga | Dlaczego |
+|---|---|---|
+| CRUD: wizyty, klienci, wywiad, usługi, godziny pracy | supabase-js → PostgREST → Postgres | RLS, constrainty i triggery w bazie wystarczają. Własny endpoint powieliłby te same reguły i nic nie dodał. |
+| Konta pracowników (załóż, zmień rolę, dezaktywuj) | Edge Function `admin-users` | Wymaga klucza `service_role`, który nie może trafić do przeglądarki. |
+
+**Kiedy przeszlibyśmy na własne API przed bazą:** gdy dojdą integracje zewnętrzne (SMS, płatności), wieloetapowe operacje z efektami ubocznymi, albo gdy front ma nie znać schematu bazy (np. publiczne API dla wielu klientów). Wtedy endpointy działałyby z JWT użytkownika, żeby RLS dalej chronił dane.
+
+## 2. Model danych
+```mermaid
+erDiagram
+  profiles ||--o{ appointments : "created_by / updated_by"
+  clients ||--|| health_questionnaires : has
+  clients ||--o{ appointments : books
+  services ||--o{ appointments : "for"
+  profiles { uuid id PK "= auth.users.id" text full_name app_role role bool is_active }
+  services { uuid id PK text name int duration_minutes numeric price bool is_active }
+  working_hours { smallint weekday PK "1=pon..7=niedz" time opens_at time closes_at }
+  clients { uuid id PK text first_name text last_name text phone text email text notes }
+  health_questionnaires { uuid client_id PK_FK bool has_allergies text allergies_details bool takes_medication text medication_details bool has_chronic_disease text chronic_disease_details text pregnancy "yes|no|na" bool has_skin_issues text skin_issues_details timestamptz updated_at }
+  appointments { uuid id PK uuid client_id FK uuid service_id FK timestamptz start_at timestamptz end_at int duration_minutes "snapshot" numeric price "snapshot" appointment_status status text cancel_reason text notes }
+```
+Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by` i `updated_by`.
+
+### Kluczowe reguły w bazie
+1. **Brak nakładania wizyt:**
+   ```sql
+   alter table appointments add constraint appointments_no_overlap
+     exclude using gist (tstzrange(start_at, end_at, '[)') with &&)
+     where (status = 'booked');
+   ```
+   - Dlaczego w bazie: sprawdzanie „czy wolne” w aplikacji, a potem INSERT to race condition. Dwóch pracowników mogłoby jednocześnie zarezerwować ten sam slot. Constraint jest atomowy i obowiązuje każdy kanał zapisu.
+   - Przedział półotwarty `[)` dopuszcza wizyty stykające się końcem i początkiem (10:00–11:00 i 11:00–12:00).
+   - Warunek `status = 'booked'` sprawia, że anulowanie od razu zwalnia termin.
+   - Rozbudowa: przy wielu gabinetach lub pracownikach dochodzi `resource_id with =` (rozszerzenie `btree_gist`).
+2. **Trigger `appointments_before_write`:**
+   - przy INSERT albo zmianie usługi kopiuje `duration_minutes` i `price` z usługi (snapshot, więc późniejsza zmiana cennika nie zmienia historii),
+   - liczy `end_at = start_at + duration`,
+   - sprawdza, czy `[start, end)` w czasie lokalnym `Europe/Warsaw` mieści się w `working_hours` danego dnia,
+   - blokuje start w przeszłości (INSERT i zmiana terminu),
+   - blokuje edycję wizyty `cancelled`, a powrót z `cancelled` do `booked` jest niedozwolony,
+   - ustawia `updated_by = auth.uid()` i `updated_at`.
+3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at`, telefon lub e-mail u klienta.
+4. **Usługi:** FK z `appointments` z `on delete restrict`. W UI zamiast kasowania jest „dezaktywuj”.
+5. **Klienci:** `appointments.client_id` ma `on delete restrict`, więc klienta z wizytami nie da się usunąć. `health_questionnaires.client_id` ma `on delete cascade`, więc wywiad znika razem z klientem.
+6. **Profile:** trigger na `auth.users` (`after insert`) zakłada wiersz w `profiles` z imieniem i rolą z `raw_app_meta_data`. `app_metadata` może ustawić tylko `service_role`, więc użytkownik nie nada sobie roli sam. Konto i profil powstają atomowo. Kont nie kasujemy (są podpięte pod `created_by` wizyt), tylko dezaktywujemy.
+
+## 3. Bezpieczeństwo
+### RLS
+Funkcje pomocnicze `security definer`: `is_staff()` (ma **aktywny** profil) i `is_admin()` (aktywny profil z rolą admin). Sprawdzanie `is_active` w bazie sprawia, że dezaktywowany pracownik traci dostęp od razu, nawet jeśli jego JWT jest jeszcze ważny. Na wszystkich tabelach `enable row level security`, a rola `anon` nie ma żadnych polityk.
+
+| Tabela | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| profiles | własny lub admin | ✗ (trigger) | ✗ (Edge Function) | ✗ |
+| services | staff | admin | admin | admin |
+| working_hours | staff | admin | admin | admin |
+| clients | staff | staff | staff | admin |
+| health_questionnaires | staff | staff | staff | admin |
+| appointments | staff | staff | staff | ✗ (anulowanie = UPDATE) |
+
+Użytkownik nie może sam zmienić sobie roli, bo nie ma polityki UPDATE na `profiles`.
+
+### Edge Function `admin-users`
+| Metoda | Działanie |
+|---|---|
+| `GET` | lista kont: profil + e-mail i data ostatniego logowania z Auth |
+| `POST` | załóż konto: e-mail, imię i nazwisko, rola, hasło tymczasowe |
+| `PATCH` | zmień rolę albo aktywuj/dezaktywuj konto |
+
+Każde wywołanie przechodzi te same kroki:
+1. Weryfikacja JWT wywołującego (brak lub nieważny → `401`).
+2. Sprawdzenie w `profiles`, czy wywołujący to aktywny admin (nie → `403`).
+3. Walidacja wejścia schematem Zod (błąd → `400`).
+4. Ochrona ostatniego admina: admin nie może odebrać sobie roli ani się dezaktywować (→ `409`).
+5. Dopiero teraz operacja kluczem `service_role`: `auth.admin.createUser()` (z `app_metadata`), aktualizacja `profiles`, przy dezaktywacji dodatkowo blokada logowania w Auth (`ban_duration`).
+
+Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabase), nigdy we froncie ani w repo.
+
+## 4. Frontend
+### Ekrany i trasy
+| Trasa | Rola | Zawartość |
+|---|---|---|
+| `/login` | public | formularz logowania |
+| `/` → `/calendar` | staff | FullCalendar tydzień/dzień, klik w slot → nowa wizyta, klik w wizytę → edycja/anulowanie |
+| `/clients` | staff | lista + wyszukiwarka |
+| `/clients/:id` | staff | dane kontaktowe, wywiad, historia wizyt |
+| `/admin/services` | admin | tabela usług + modal |
+| `/admin/hours` | admin | 7 wierszy: dzień, otwarte?, od, do |
+| `/admin/users` | admin | lista kont, dodanie pracownika, zmiana roli, dezaktywacja |
+
+Guard w Vue Router (`router.beforeEach`): trasy z `meta.requiresAuth` bez sesji przekierowują do `/login`, a `meta.requiresAdmin` dla nie-admina do `/calendar`. Guard to tylko wygoda UX, a dostęp do danych i tak pilnuje RLS. Nawigacja zależy od roli.
+
+Makiety ekranów: https://claude.ai/artifact/N5pKFs2WNBCbJKrBGeKWPa
+
+### Styl wizualny
+Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, nagłówki wersalikami z rozstrzeleniem, ostre narożniki i cienkie linie.
+
+| Token | Wartość | Użycie |
+|---|---|---|
+| `bg` | `#F9F8F7` | tło aplikacji |
+| `surface` | `#FFFFFF` | karty, tabele, menu |
+| `line` | `#E8E4E0` / pola `#D6D1CA` | obramowania |
+| `ink` | `#222325` | nagłówki, główne przyciski |
+| `text` / `muted` | `#36373A` / `#6B6C70` | tekst, opisy |
+| `gold` | `#C59356` (tekst: `#8A6232`) | akcenty, etykiety sekcji. Czysty `#C59356` ma za słaby kontrast na białym, żeby nadawał się na tekst |
+| `beige` / `peach` | `#EAD9C5` / `#F9D5C6` | bloki wizyt w kalendarzu |
+| `danger` | `#A3401F`, tło `#F9E3DA` | błędy, anulowanie |
+
+- **Typografia:** Montserrat (nagłówki, etykiety, przyciski: wersaliki z rozstrzeleniem 2–4 px) i League Spartan (tekst). Oba fonty z Google Fonts.
+- **Komponenty:** `border-radius: 0`, przyciski główne grafitowe z jasnym tekstem, drugorzędne z obramowaniem, cele dotyku ≥ 44 px.
+
+### Struktura
+```
+src/
+  views/ components/ composables/ layouts/
+  router/index.ts         # trasy + guardy (auth, admin)
+  lib/supabase.ts         # klient supabase-js (klucz publishable)
+  utils/slots.ts          # czysta funkcja: wolne sloty
+  utils/schemas.ts        # Zod: walidacja formularzy
+  types/database.ts       # typy generowane: supabase gen types
+supabase/
+  migrations/  seed.sql
+  functions/admin-users/  # Edge Function (Deno)
+scripts/seed-demo.ts      # konta demo (Auth Admin API) + wizyty demo
+docs/
+```
+
+### Wolne sloty
+`computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty.
+
+## 5. Weryfikacja
+Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyjne. Każdą user story sprawdzamy ręcznie na lokalnym Supabase według kryteriów akceptacji. Kluczowe scenariusze:
+- dwie wizyty w tym samym terminie z dwóch kart przeglądarki: druga dostaje „Termin jest już zajęty”, wizyty stykające się (10:00–11:00 i 11:00) przechodzą,
+- anulowanie zwalnia termin, wizyty poza godzinami pracy i w przeszłości są odrzucane,
+- RLS: zapytanie do API kluczem anon (bez logowania) nie zwraca klientów ani wywiadu, pracownik nie zmieni usług ani swojej roli, dezaktywowany pracownik traci dostęp,
+- Edge Function: bez sesji `401`, pracownik `403`, ochrona ostatniego admina.
+
+**Co dodalibyśmy produkcyjnie:** testy bazy w pgTAP (constraint, trigger, RLS), testy jednostkowe `computeFreeSlots` (zwłaszcza zmiana czasu), testy integracyjne Edge Function i kilka testów E2E kluczowych ścieżek w CI.
+
+## 6. Środowiska i wdrożenie
+- **Lokalnie:** `supabase start` (Docker: Postgres, Auth, PostgREST, Studio), `supabase functions serve` (Edge Function) i `npm run dev` (Vite). Migracje i seed z repo.
+- **Produkcja:**
+  - Supabase Cloud: `supabase db push` (migracje), `supabase functions deploy admin-users`.
+  - Vercel: build `vite build` jako pliki statyczne, rewrite wszystkich tras do `index.html` (SPA), env `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Klucz publishable jest publiczny z założenia, a dostęp do danych chroni RLS.
+- **Seed:**
+  - `seed.sql`: 5 usług, godziny pon–pt 9–18 i sob 9–14, ~10 fikcyjnych klientów z wywiadami.
+  - `scripts/seed-demo.ts`: konta demo `admin@demo.local` i `pracownik@demo.local` przez Auth Admin API, potem wizyty na najbliższe dni utworzone w imieniu tych kont (żeby `created_by` było wypełnione, a trigger przepuszczał tylko przyszłe terminy). Działa tak samo lokalnie i na Supabase Cloud, bez ręcznych wpisów do `auth.users`.

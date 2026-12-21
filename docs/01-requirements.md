@@ -1,0 +1,101 @@
+# 01. Wymagania
+
+Status: **zatwierdzone** · Ostatnia aktualizacja: 2026-12-21
+
+## 1. Cel
+Prosta aplikacja webowa do obsługi rezerwacji w **jednym gabinecie** kosmetycznym. Używamy wyłącznie danych fikcyjnych.
+
+## 2. Role
+| Rola | Opis |
+|---|---|
+| **Administrator** | Konfiguruje gabinet (usługi, godziny pracy) i zarządza kontami pracowników. Ma też wszystkie uprawnienia pracownika. |
+| **Pracownik** | Obsługuje kalendarz, rezerwacje i karty klientów. |
+| Niezalogowany | Widzi tylko ekran logowania. |
+
+Konta zakłada administrator w aplikacji (US-09). Pierwsze konta demo powstają skryptem seedującym. Rejestracji publicznej nie ma.
+
+## 3. User stories i kryteria akceptacji
+
+### US-01 Logowanie
+Jako użytkownik loguję się e-mailem i hasłem, żeby dostać się do aplikacji.
+- AC1: Każda trasa poza `/login` wymaga zalogowania i bez sesji przekierowuje do `/login`.
+- AC2: Błędne dane pokazują komunikat i nie zdradzają, czy konto istnieje.
+- AC3: Wylogowanie czyści sesję.
+
+### US-02 Zarządzanie usługami (admin)
+Jako administrator dodaję, edytuję i dezaktywuję usługi (nazwa, czas trwania, cena).
+- AC1: Nazwa jest wymagana. Czas trwania to wielokrotność 15 min (od 15 do 480). Cena ≥ 0 PLN z 2 miejscami po przecinku.
+- AC2: Usługa używana w wizytach nie jest kasowana, tylko dezaktywowana (`is_active = false`). Historia wizyt zostaje.
+- AC3: Pracownik widzi listę usług, ale nie może jej zmieniać (wymuszone w bazie przez RLS, nie tylko w UI).
+
+### US-03 Godziny pracy (admin)
+Jako administrator ustawiam godziny otwarcia dla każdego dnia tygodnia.
+- AC1: Każdy dzień ma jeden przedział `od–do` (od < do) albo jest zamknięty.
+- AC2: Zmiana godzin nie usuwa istniejących wizyt. Nowe i edytowane wizyty muszą się mieścić w aktualnych godzinach.
+
+### US-04 Kalendarz (pracownik, admin)
+Jako pracownik widzę kalendarz tygodniowy z wizytami i godzinami pracy.
+- AC1: Widok tygodnia i dnia, nawigacja poprzedni/następny/dziś.
+- AC2: Godziny poza pracą są wyszarzone i nie da się w nie kliknąć.
+- AC3: Wizyta pokazuje godzinę, usługę i klienta. Anulowane są domyślnie ukryte (przełącznik „pokaż anulowane”).
+
+### US-05 Dodanie rezerwacji
+Jako pracownik dodaję rezerwację klienta na wolny termin.
+- AC1: Wybieram klienta (wyszukiwarka albo szybkie dodanie nowego), usługę i godzinę startu. Koniec liczy się z czasu trwania usługi.
+- AC2: Formularz podpowiada tylko wolne sloty (krok 15 min), w których cała usługa mieści się w godzinach pracy.
+- AC3: Nie można rezerwować w przeszłości.
+
+### US-06 Brak podwójnej rezerwacji (wymaganie krytyczne)
+- AC1: Dwie aktywne wizyty nie mogą się nakładać w czasie (przedziały półotwarte `[start, koniec)`, więc wizyta 10:00–11:00 i następna o 11:00 są OK).
+- AC2: Gwarancję daje **baza danych** (exclusion constraint), więc działa też przy dwóch równoczesnych zapisach (race condition).
+- AC3: Przy konflikcie użytkownik widzi czytelny komunikat „Termin jest już zajęty”, a kalendarz się odświeża.
+
+### US-07 Edycja i anulowanie wizyty
+Jako pracownik edytuję (klient, usługa, termin, notatka) i anuluję wizyty.
+- AC1: Edycja podlega tym samym regułom co dodanie (US-05, US-06).
+- AC2: Anulowanie zmienia status na `cancelled` i podaje opcjonalny powód. Rekord nie jest kasowany, a termin od razu się zwalnia.
+- AC3: Anulowanej wizyty nie da się edytować.
+- AC4: Zapisujemy, kto i kiedy utworzył lub ostatnio zmienił wizytę.
+
+### US-08 Karta klienta
+Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywiadem zdrowotnym.
+- AC1: Dane: imię, nazwisko (wymagane), telefon, e-mail (przynajmniej jedno z nich wymagane), notatka.
+- AC2: Wywiad zdrowotny, 5 pytań:
+  1. Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)? *tak/nie + opis*
+  2. Czy przyjmuje Pan/Pani na stałe leki? *tak/nie + opis*
+  3. Czy choruje Pan/Pani przewlekle (np. cukrzyca, choroby serca, epilepsja)? *tak/nie + opis*
+  4. Czy jest Pani w ciąży lub karmi piersią? *tak/nie/nie dotyczy*
+  5. Czy w miejscu zabiegu są zmiany skórne, stany zapalne lub świeże blizny? *tak/nie + opis*
+- AC3: Karta i wywiad są dostępne **tylko dla zalogowanych pracowników i adminów**. RLS blokuje każdy dostęp anonimowy, także bezpośrednio przez API Supabase.
+- AC4: Na karcie widać historię wizyt klienta.
+- AC5: Data ostatniej aktualizacji wywiadu jest widoczna.
+- AC6: Usunąć klienta może tylko admin i tylko wtedy, gdy klient nie ma żadnych wizyt (także anulowanych). Usunięcie kasuje też jego wywiad. Klienta z wizytami nie da się usunąć, a UI pokazuje komunikat z wyjaśnieniem.
+
+### US-09 Konta pracowników (admin)
+Jako administrator zakładam konta pracowników, zmieniam ich role i dezaktywuję konta, żeby nie robić tego w panelu Supabase.
+- AC1: Lista kont pokazuje imię i nazwisko, e-mail, rolę, status (aktywne/nieaktywne) i datę ostatniego logowania.
+- AC2: Nowe konto: e-mail (unikalny), imię i nazwisko, rola, hasło tymczasowe (min. 8 znaków), które admin przekazuje pracownikowi. Wysyłki e-maili nie ma.
+- AC3: Admin zmienia rolę (pracownik ↔ admin) oraz dezaktywuje i ponownie aktywuje konto. Dezaktywowany użytkownik nie może się zalogować i od razu traci dostęp do danych, nawet z aktywną sesją. Kont nie usuwamy, bo są podpięte pod historię wizyt.
+- AC4: Admin nie może odebrać roli ani dezaktywować samego siebie, więc w systemie zawsze jest aktywny administrator.
+- AC5: Operacje wykonuje serwer (Edge Function), a klucz `service_role` nigdy nie trafia do przeglądarki. Wywołanie bez sesji kończy się błędem `401`, a przez pracownika błędem `403`.
+
+## 4. Macierz uprawnień
+| Zasób | Admin | Pracownik | Anon |
+|---|---|---|---|
+| Usługi | CRUD (bez twardego usuwania używanych) | odczyt | ✗ |
+| Godziny pracy | CRUD | odczyt | ✗ |
+| Klienci + wywiad | CRUD | odczyt, dodanie, edycja | ✗ |
+| Wizyty | odczyt, dodanie, edycja, anulowanie | odczyt, dodanie, edycja, anulowanie | ✗ |
+| Profile / role | odczyt wszystkich | odczyt własnego | ✗ |
+| Konta pracowników | zakładanie, zmiana roli, (de)aktywacja (przez Edge Function) | ✗ | ✗ |
+
+## 5. Wymagania niefunkcjonalne
+- **Bezpieczeństwo:** autoryzacja wymuszona w Postgresie (RLS) jako jedyne źródło prawdy, guardy tras w UI to tylko wygoda. Klucz `service_role` istnieje wyłącznie po stronie serwera (Edge Function) i nigdy nie trafia do przeglądarki.
+- **Integralność:** reguły biznesowe (konflikty, godziny pracy, koniec wizyty) siedzą w bazie.
+- **Strefa czasowa:** gabinet działa w `Europe/Warsaw`, zapis w `timestamptz` (UTC).
+- **RODO:** wywiad zdrowotny to dane szczególnej kategorii. W demo są tylko dane fikcyjne, a w README opisujemy, co trzeba by dodać produkcyjnie (zgody, retencja, audyt odczytów).
+- **UX:** responsywność (tablet w recepcji), język polski.
+- **Jakość:** TypeScript strict, lint i typecheck. Testów automatycznych świadomie nie piszemy (krótkie zadanie rekrutacyjne), a każdą user story sprawdzamy ręcznie według kryteriów akceptacji.
+
+## 6. Poza zakresem (świadomie)
+Wielu pracowników jako osobne zasoby, przerwy w ciągu dnia i dni wolne/święta, powiadomienia SMS/e-mail, rezerwacja przez klienta, płatności, usuwanie kont, reset hasła i zaproszenia e-mailem.

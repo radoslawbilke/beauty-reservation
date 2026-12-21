@@ -1,0 +1,1 @@
+-- Dane demo (usługi, godziny pracy, klienci) dochodzą w zadaniu T2.4.

@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/* Styl gabinetu: docs/02-architecture.md → „Styl wizualny” */
+
+@theme static {
+  --font-sans: 'League Spartan', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+
+  /* Złoty akcent: 500 = #C59356 (dekoracje), 700 = #8A6232 (tekst, wystarczający kontrast) */
+  --color-gold-50: #fbf7f1;
+  --color-gold-100: #f5ebdd;
+  --color-gold-200: #ead9c5;
+  --color-gold-300: #ddbf9a;
+  --color-gold-400: #d1a877;
+  --color-gold-500: #c59356;
+  --color-gold-600: #a97a42;
+  --color-gold-700: #8a6232;
+  --color-gold-800: #6b4c28;
+  --color-gold-900: #4f381f;
+  --color-gold-950: #2f2112;
+
+  /* Bloki wizyt w kalendarzu */
+  --color-beige: #ead9c5;
+  --color-peach: #f9d5c6;
+}
+
+:root {
+  /* Ciepłe szarości zamiast domyślnych */
+  --ui-color-neutral-50: #f9f8f7;
+  --ui-color-neutral-100: #f2f0ed;
+  --ui-color-neutral-200: #e8e4e0;
+  --ui-color-neutral-300: #d6d1ca;
+  --ui-color-neutral-400: #a9a6a2;
+  --ui-color-neutral-500: #6b6c70;
+  --ui-color-neutral-600: #525357;
+  --ui-color-neutral-700: #36373a;
+  --ui-color-neutral-800: #2b2c2f;
+  --ui-color-neutral-900: #222325;
+  --ui-color-neutral-950: #161618;
+
+  --ui-radius: 0rem;
+  --ui-primary: var(--color-gold-700);
+  --ui-error: #a3401f;
+
+  --ui-bg: #ffffff; /* surface: karty, tabele, menu */
+  --ui-text: #36373a;
+  --ui-text-muted: #6b6c70;
+  --ui-text-highlighted: #222325;
+  --ui-bg-inverted: #222325;
+  --ui-border: #e8e4e0;
+  --ui-border-accented: #d6d1ca;
+}
+
+@layer base {
+  body {
+    background-color: #f9f8f7;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--ui-text-highlighted);
+  }
+}
+
+/* Etykiety sekcji: złote wersaliki z rozstrzeleniem */
+@utility label-caps {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: var(--color-gold-700);
+}

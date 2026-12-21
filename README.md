@@ -1,0 +1,69 @@
+# Beauty Reservation
+
+Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
+
+> Status: **faza projektowa zakończona**. Wymagania, architektura i backlog są zatwierdzone, implementacja startuje.
+
+## Demo
+- Aplikacja: _TBD (Vercel)_
+- Konta testowe:
+
+| Rola | Login | Hasło |
+|---|---|---|
+| Administrator | `admin@demo.local` | _TBD_ |
+| Pracownik | `pracownik@demo.local` | _TBD_ |
+
+## Funkcje
+- **Administrator:** usługi (nazwa, czas trwania, cena), godziny pracy gabinetu i konta pracowników (zakładanie, role, dezaktywacja), plus wszystko, co może pracownik.
+- **Pracownik:** kalendarz tygodniowy, dodawanie, edycja i anulowanie wizyt na wolne terminy, karty klientów z danymi kontaktowymi i wywiadem zdrowotnym (5 pytań).
+- **Brak podwójnych rezerwacji** gwarantowany przez bazę danych (exclusion constraint), odporny na równoczesne zapisy.
+- Karty klientów i wywiad są dostępne tylko dla zalogowanych pracowników, co wymusza Row Level Security w Postgresie.
+
+## Stack
+Vue 3 · Vite · TypeScript · Vue Router · Nuxt UI · FullCalendar · Supabase (Postgres, Auth, RLS, Edge Functions) · Vercel
+
+**Architektura w skrócie:** front to statyczne SPA. CRUD idzie przez API Supabase (PostgREST), a reguły biznesowe i uprawnienia pilnuje Postgres (RLS, constrainty, triggery). Operacje wymagające klucza `service_role` (konta pracowników) obsługuje Edge Function. Szczegóły i uzasadnienie: [docs/02-architecture.md](docs/02-architecture.md).
+
+## Dokumentacja
+| Dokument | Zawartość |
+|---|---|
+| [docs/01-requirements.md](docs/01-requirements.md) | role, user stories, kryteria akceptacji, macierz uprawnień, NFR, zakres |
+| [docs/02-architecture.md](docs/02-architecture.md) | architektura i uzasadnienie stacku, model danych (ERD), reguły w bazie (m.in. blokada podwójnych rezerwacji), RLS, ekrany, weryfikacja, wdrożenie |
+| [docs/03-backlog.md](docs/03-backlog.md) | zadania w kolejności realizacji, Definition of Done, kamienie milowe |
+
+Dokumentacja opisuje **aktualny** stan aplikacji i jest aktualizowana razem z kodem.
+
+## Uruchomienie lokalne
+_Do uzupełnienia po implementacji._ Planowany przebieg:
+
+### Wymagania
+- Node.js 22+ (LTS), npm
+- Docker (dla lokalnego Supabase)
+- Supabase CLI instaluje się z projektem (`npm install`), osobna instalacja nie jest potrzebna
+
+### Kroki
+```bash
+git clone <repo-url> && cd beauty-reservation
+npm install
+npx supabase start          # lokalny Supabase w Dockerze, migracje i seed.sql
+npx supabase functions serve # Edge Function admin-users (osobny terminal)
+cp .env.example .env        # wpisz VITE_SUPABASE_URL i VITE_SUPABASE_PUBLISHABLE_KEY z wyjścia `supabase start`
+npm run seed:demo           # konta demo + wizyty
+npm run dev                 # http://localhost:5173
+```
+
+### Kontrola jakości
+```bash
+npm run lint && npm run typecheck && npm run build
+```
+Testów automatycznych świadomie nie ma (krótkie zadanie rekrutacyjne). Sposób ręcznej weryfikacji i to, co dodalibyśmy produkcyjnie, opisuje [docs/02-architecture.md](docs/02-architecture.md#5-weryfikacja).
+
+## Wdrożenie
+_Do uzupełnienia._ Supabase Cloud (`supabase db push`, `supabase functions deploy admin-users`) + Vercel jako hosting statyczny (zmienne `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
+
+## Decyzje i ograniczenia
+- Jeden gabinet jako jeden zasób, więc wizyty nie mogą się nakładać globalnie.
+- Każdy dzień ma jeden przedział godzin pracy. Przerw, świąt i dni wolnych nie obsługujemy.
+- Anulowanie nie kasuje wizyty, tylko zmienia jej status i zwalnia termin.
+- Konta pracowników zakłada admin w aplikacji, z hasłem tymczasowym (bez wysyłki e-maili). Kont nie usuwamy, tylko dezaktywujemy, bo są podpięte pod historię wizyt.
+- **RODO:** wywiad zdrowotny to dane szczególnej kategorii. Produkcyjnie trzeba by dodać zgody, politykę retencji, audyt odczytów i umowę powierzenia (DPA) z dostawcą.
