@@ -47,7 +47,7 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T4.5** Usunięcie mocka i ręczna weryfikacja wszystkich user stories na lokalnym Supabase (scenariusze z architektury, § 5). **M**
 
 ## E5. Wdrożenie i oddanie (później, na razie pracujemy lokalnie)
-- [ ] **T5.1** Repozytorium na GitHubie (publiczne, bo trafia do rekrutera). **S**
+- [x] **T5.1** Repozytorium na GitHubie: prywatne, dostęp przez zaproszenie (Settings → Collaborators); można je później upublicznić, historia nie zawiera sekretów. **S**
 - [ ] **T5.2** Supabase Cloud (region EU): migracje (`db push`), deploy Edge Function (`functions deploy admin-users`), seed i konta demo (`seed-demo.ts`), wyłączona rejestracja publiczna. **S**
 - [ ] **T5.3** Deploy SPA na Vercel: build statyczny, rewrite tras do `index.html`, zmienne `VITE_*`, sprawdzenie na produkcji. **S**
 - [ ] **T5.4** README: link do demo, dane logowania, instrukcja uruchomienia (uzupełnienie TBD). **S**

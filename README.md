@@ -43,7 +43,7 @@ _Do uzupełnienia po implementacji._ Planowany przebieg:
 
 ### Kroki
 ```bash
-git clone <repo-url> && cd beauty-reservation
+git clone https://github.com/radoslawbilke/beauty-reservation.git && cd beauty-reservation
 npm install
 npx supabase start          # lokalny Supabase w Dockerze
 npm run db:reset            # migracje + seed.sql + konta demo i wizyty (scripts/seed-demo.ts)
