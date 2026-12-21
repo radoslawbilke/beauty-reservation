@@ -28,6 +28,7 @@
           v-model="r.from"
           class="fld"
           type="time"
+          v-picker
           step="900"
           :disabled="!r.open"
           :aria-label="DAY_NAMES[r.weekday - 1] + ', od'"
@@ -37,6 +38,7 @@
           v-model="r.to"
           class="fld"
           type="time"
+          v-picker
           step="900"
           :disabled="!r.open"
           :aria-label="DAY_NAMES[r.weekday - 1] + ', do'"

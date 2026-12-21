@@ -63,6 +63,7 @@
                   v-model="date"
                   class="fld"
                   type="date"
+                  v-picker
                   :min="readOnly ? undefined : todayKey"
                   required
                 />
