@@ -1,33 +1,3 @@
-<script setup lang="ts">
-import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAuth } from '@/composables/useAuth'
-import { errorMessage } from '@/utils/errors'
-
-const { signIn } = useAuth()
-const router = useRouter()
-const route = useRoute()
-
-const email = ref('')
-const password = ref('')
-const error = ref('')
-const loading = ref(false)
-
-async function submit() {
-  error.value = ''
-  loading.value = true
-  try {
-    await signIn(email.value, password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/calendar'
-    router.replace(redirect)
-  } catch (e) {
-    error.value = errorMessage(e)
-  } finally {
-    loading.value = false
-  }
-}
-</script>
-
 <template>
   <div class="flex min-h-screen flex-wrap bg-[#F9F8F7] text-[#36373A]">
     <div
@@ -96,3 +66,33 @@ async function submit() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+import { errorMessage } from '@/utils/errors'
+
+const { signIn } = useAuth()
+const router = useRouter()
+const route = useRoute()
+
+const email = ref('')
+const password = ref('')
+const error = ref('')
+const loading = ref(false)
+
+async function submit() {
+  error.value = ''
+  loading.value = true
+  try {
+    await signIn(email.value, password.value)
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/calendar'
+    router.replace(redirect)
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    loading.value = false
+  }
+}
+</script>

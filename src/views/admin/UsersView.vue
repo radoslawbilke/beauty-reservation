@@ -1,46 +1,3 @@
-<script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import * as api from '@/api'
-import type { Profile, Role } from '@/types/domain'
-import { useAuth } from '@/composables/useAuth'
-import UserFormDialog from '@/components/UserFormDialog.vue'
-import { formatDateTime } from '@/utils/dates'
-import { errorMessage } from '@/utils/errors'
-
-const toast = useToast()
-const { user: me } = useAuth()
-const users = ref<Profile[]>([])
-const dialog = ref(false)
-const busyId = ref<string | null>(null)
-
-async function load() {
-  users.value = await api.listProfiles()
-}
-onMounted(load)
-
-async function onCreated(u: Profile) {
-  toast.add({
-    title: `Utworzono konto: ${u.fullName}`,
-    description: `Przekaż login ${u.email} i hasło tymczasowe tej osobie.`,
-    color: 'success',
-  })
-  await load()
-}
-
-async function patch(u: Profile, change: { role?: Role; isActive?: boolean }) {
-  busyId.value = u.id
-  try {
-    await api.updateUser(u.id, change)
-    toast.add({ title: 'Zapisano zmiany konta', color: 'success' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    busyId.value = null
-    await load()
-  }
-}
-</script>
-
 <template>
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
@@ -113,3 +70,46 @@ async function patch(u: Profile, change: { role?: Role; isActive?: boolean }) {
 
   <UserFormDialog v-model:open="dialog" @saved="onCreated" />
 </template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import * as api from '@/api'
+import type { Profile, Role } from '@/types/domain'
+import { useAuth } from '@/composables/useAuth'
+import UserFormDialog from '@/components/UserFormDialog.vue'
+import { formatDateTime } from '@/utils/dates'
+import { errorMessage } from '@/utils/errors'
+
+const toast = useToast()
+const { user: me } = useAuth()
+const users = ref<Profile[]>([])
+const dialog = ref(false)
+const busyId = ref<string | null>(null)
+
+async function load() {
+  users.value = await api.listProfiles()
+}
+onMounted(load)
+
+async function onCreated(u: Profile) {
+  toast.add({
+    title: `Utworzono konto: ${u.fullName}`,
+    description: `Przekaż login ${u.email} i hasło tymczasowe tej osobie.`,
+    color: 'success',
+  })
+  await load()
+}
+
+async function patch(u: Profile, change: { role?: Role; isActive?: boolean }) {
+  busyId.value = u.id
+  try {
+    await api.updateUser(u.id, change)
+    toast.add({ title: 'Zapisano zmiany konta', color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    busyId.value = null
+    await load()
+  }
+}
+</script>

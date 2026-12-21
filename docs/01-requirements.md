@@ -61,11 +61,13 @@ Jako pracownik edytuję (klient, usługa, termin, notatka) i anuluję wizyty.
 Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywiadem zdrowotnym.
 - AC1: Dane: imię, nazwisko (wymagane), telefon, e-mail (przynajmniej jedno z nich wymagane), notatka.
 - AC2: Wywiad zdrowotny, 5 pytań:
-  1. Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)? *tak/nie + opis*
-  2. Czy przyjmuje Pan/Pani na stałe leki? *tak/nie + opis*
-  3. Czy choruje Pan/Pani przewlekle (np. cukrzyca, choroby serca, epilepsja)? *tak/nie + opis*
-  4. Czy jest Pani w ciąży lub karmi piersią? *tak/nie/nie dotyczy*
-  5. Czy w miejscu zabiegu są zmiany skórne, stany zapalne lub świeże blizny? *tak/nie + opis*
+  1. Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)? *tak/nie + uwagi*
+  2. Czy przyjmuje Pan/Pani na stałe leki? *tak/nie + uwagi*
+  3. Czy choruje Pan/Pani przewlekle (np. cukrzyca, choroby serca, epilepsja)? *tak/nie + uwagi*
+  4. Czy jest Pani w ciąży lub karmi piersią? *tak/nie/nie dotyczy + uwagi*
+  5. Czy w miejscu zabiegu są zmiany skórne, stany zapalne lub świeże blizny? *tak/nie + uwagi*
+
+  Pole uwag przy każdym pytaniu jest opcjonalne i dostępne przy każdej odpowiedzi. Na końcu jest pole „Inne informacje” (do 2000 znaków), np. na przebyte zabiegi i przeciwwskazania spoza listy.
 - AC3: Karta i wywiad są dostępne **tylko dla zalogowanych pracowników i adminów**. RLS blokuje każdy dostęp anonimowy, także bezpośrednio przez API Supabase.
 - AC4: Na karcie widać historię wizyt klienta.
 - AC5: Data ostatniej aktualizacji wywiadu jest widoczna.

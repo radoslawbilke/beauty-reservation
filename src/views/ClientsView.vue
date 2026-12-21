@@ -1,59 +1,3 @@
-<script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import * as api from '@/api'
-import type { ClientListItem } from '@/api'
-import type { Client } from '@/types/domain'
-import ClientFormDialog from '@/components/ClientFormDialog.vue'
-import { formatDate } from '@/utils/dates'
-
-const PAGE_SIZE = 10
-const router = useRouter()
-
-const clients = ref<ClientListItem[]>([])
-const loading = ref(true)
-const query = ref('')
-const page = ref(0)
-const dialog = ref(false)
-
-onMounted(async () => {
-  clients.value = await api.listClients()
-  loading.value = false
-})
-
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ł/g, 'l')
-    .replace(/\s/g, '')
-
-const filtered = computed(() => {
-  const q = norm(query.value)
-  if (!q) return clients.value
-  return clients.value.filter((c) =>
-    norm(`${c.firstName}${c.lastName}${c.lastName}${c.firstName}${c.phone}${c.email}`).includes(q),
-  )
-})
-watch(query, () => (page.value = 0))
-
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
-const visible = computed(() =>
-  filtered.value.slice(page.value * PAGE_SIZE, (page.value + 1) * PAGE_SIZE),
-)
-const rangeLabel = computed(() => {
-  if (!filtered.value.length) return '0 z 0'
-  const from = page.value * PAGE_SIZE + 1
-  const to = Math.min(filtered.value.length, from + PAGE_SIZE - 1)
-  return `${from}–${to} z ${filtered.value.length}`
-})
-
-function onCreated(c: Client) {
-  router.push({ name: 'client', params: { id: c.id } })
-}
-</script>
-
 <template>
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
@@ -145,3 +89,59 @@ function onCreated(c: Client) {
 
   <ClientFormDialog v-model:open="dialog" @saved="onCreated" />
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import * as api from '@/api'
+import type { ClientListItem } from '@/api'
+import type { Client } from '@/types/domain'
+import ClientFormDialog from '@/components/ClientFormDialog.vue'
+import { formatDate } from '@/utils/dates'
+
+const PAGE_SIZE = 10
+const router = useRouter()
+
+const clients = ref<ClientListItem[]>([])
+const loading = ref(true)
+const query = ref('')
+const page = ref(0)
+const dialog = ref(false)
+
+onMounted(async () => {
+  clients.value = await api.listClients()
+  loading.value = false
+})
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .replace(/\s/g, '')
+
+const filtered = computed(() => {
+  const q = norm(query.value)
+  if (!q) return clients.value
+  return clients.value.filter((c) =>
+    norm(`${c.firstName}${c.lastName}${c.lastName}${c.firstName}${c.phone}${c.email}`).includes(q),
+  )
+})
+watch(query, () => (page.value = 0))
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
+const visible = computed(() =>
+  filtered.value.slice(page.value * PAGE_SIZE, (page.value + 1) * PAGE_SIZE),
+)
+const rangeLabel = computed(() => {
+  if (!filtered.value.length) return '0 z 0'
+  const from = page.value * PAGE_SIZE + 1
+  const to = Math.min(filtered.value.length, from + PAGE_SIZE - 1)
+  return `${from}–${to} z ${filtered.value.length}`
+})
+
+function onCreated(c: Client) {
+  router.push({ name: 'client', params: { id: c.id } })
+}
+</script>

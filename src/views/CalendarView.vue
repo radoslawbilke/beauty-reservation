@@ -1,179 +1,3 @@
-<script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import * as api from '@/api'
-import type { Appointment, Client, Service, WorkingHours } from '@/types/domain'
-import AppointmentDialog from '@/components/AppointmentDialog.vue'
-import {
-  DAY_SHORT,
-  addDays,
-  formatRange,
-  formatLongDate,
-  formatSpan,
-  formatTime,
-  minutesOfDay,
-  minutesToTime,
-  sameDay,
-  startOfDay,
-  startOfWeek,
-  timeToMinutes,
-  toDateKey,
-  weekday,
-} from '@/utils/dates'
-
-const HOUR_PX = 56
-const toast = useToast()
-
-// „teraz” odświeżane co minutę: przesuwa wyszarzenie przeszłości i linię bieżącej godziny
-const now = ref(new Date())
-const timer = setInterval(() => (now.value = new Date()), 60_000)
-onUnmounted(() => clearInterval(timer))
-
-const view = ref<'week' | 'day'>(window.innerWidth < 900 ? 'day' : 'week')
-const cursor = ref(startOfDay(new Date()))
-const showCancelled = ref(false)
-
-const hours = ref<WorkingHours[]>([])
-const services = ref<Service[]>([])
-const clients = ref<Client[]>([])
-const appointments = ref<Appointment[]>([])
-
-const days = computed(() => {
-  if (view.value === 'day') return [cursor.value]
-  const monday = startOfWeek(cursor.value)
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
-})
-
-const rangeLabel = computed(() =>
-  view.value === 'day'
-    ? formatLongDate(cursor.value)
-    : formatRange(days.value[0]!, days.value[days.value.length - 1]!),
-)
-
-// zakres godzin siatki: od najwcześniejszego otwarcia do najpóźniejszego zamknięcia
-const gridStart = computed(() => {
-  const opens = hours.value.filter((h) => h.opensAt).map((h) => timeToMinutes(h.opensAt!))
-  return Math.floor((opens.length ? Math.min(...opens) : 9 * 60) / 60) * 60
-})
-const gridEnd = computed(() => {
-  const closes = hours.value.filter((h) => h.closesAt).map((h) => timeToMinutes(h.closesAt!))
-  return Math.ceil((closes.length ? Math.max(...closes) : 18 * 60) / 60) * 60
-})
-const hourLabels = computed(() => {
-  const out: string[] = []
-  for (let m = gridStart.value; m < gridEnd.value; m += 60)
-    out.push(minutesToTime(m).replace(/^0/, ''))
-  return out
-})
-const gridHeight = computed(() => ((gridEnd.value - gridStart.value) / 60) * HOUR_PX)
-const px = (minutes: number) => (minutes / 60) * HOUR_PX
-
-/** Do której minuty (od północy) dany dzień jest już przeszłością. */
-function pastUntil(day: Date): number {
-  const today = startOfDay(now.value)
-  if (day < today) return gridEnd.value
-  if (day > today) return gridStart.value
-  return Math.min(gridEnd.value, Math.max(gridStart.value, minutesOfDay(now.value)))
-}
-
-function notBookable(reason: 'past' | 'closed') {
-  toast.add({
-    title: reason === 'past' ? 'Ten termin już minął' : 'Poza godzinami pracy gabinetu',
-    description: 'Wizytę można umówić tylko na przyszły termin w godzinach pracy.',
-    color: 'neutral',
-  })
-}
-
-function hoursFor(day: Date) {
-  const wh = hours.value.find((h) => h.weekday === weekday(day))
-  if (!wh?.opensAt || !wh.closesAt) return null
-  return { open: timeToMinutes(wh.opensAt), close: timeToMinutes(wh.closesAt) }
-}
-
-const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
-const clientName = (id: string) => {
-  const c = clients.value.find((x) => x.id === id)
-  return c ? `${c.firstName} ${c.lastName}` : ''
-}
-
-function eventsFor(day: Date) {
-  return appointments.value
-    .filter((a) => sameDay(new Date(a.startAt), day))
-    .filter((a) => showCancelled.value || a.status === 'booked')
-    .map((a) => {
-      const start = minutesOfDay(new Date(a.startAt))
-      return {
-        a,
-        top: px(start - gridStart.value),
-        height: px(a.durationMinutes),
-        short: a.durationMinutes <= 60,
-        past: new Date(a.endAt) <= now.value,
-      }
-    })
-}
-
-async function loadReference() {
-  ;[hours.value, services.value] = await Promise.all([api.listWorkingHours(), api.listServices()])
-  clients.value = await api.listClients()
-}
-
-async function loadAppointments() {
-  const from = days.value[0]!
-  const to = addDays(days.value[days.value.length - 1]!, 1)
-  appointments.value = await api.listAppointments(from, to)
-}
-
-onMounted(async () => {
-  await loadReference()
-  await loadAppointments()
-})
-watch([cursor, view], loadAppointments)
-
-function move(dir: -1 | 1) {
-  cursor.value = addDays(cursor.value, (view.value === 'week' ? 7 : 1) * dir)
-}
-function today() {
-  cursor.value = startOfDay(new Date())
-}
-
-// ---------- okno wizyty ----------
-const dialogOpen = ref(false)
-const editingId = ref<string | null>(null)
-const preset = ref<{ date?: string; time?: string } | null>(null)
-
-function openNew(date?: Date, minutes?: number) {
-  editingId.value = null
-  preset.value = date
-    ? { date: toDateKey(date), time: minutes != null ? minutesToTime(minutes) : undefined }
-    : null
-  dialogOpen.value = true
-}
-function openEdit(a: Appointment) {
-  editingId.value = a.id
-  preset.value = null
-  dialogOpen.value = true
-}
-
-function onColumnClick(day: Date, e: MouseEvent) {
-  const wh = hoursFor(day)
-  if (!wh) return
-  const y = e.offsetY
-  let minutes = gridStart.value + Math.floor(((y / HOUR_PX) * 60) / 15) * 15
-  if (minutes < wh.open || minutes >= wh.close) return notBookable('closed')
-  // kliknięcie w bieżący kwadrans: pierwszy pełny kwadrans od teraz
-  const past = pastUntil(day)
-  if (minutes < past) minutes = Math.ceil(past / 15) * 15
-  if (minutes >= wh.close) return notBookable('past')
-  openNew(day, minutes)
-}
-
-async function onSaved() {
-  clients.value = await api.listClients()
-  await loadAppointments()
-}
-
-const isToday = (d: Date) => sameDay(d, new Date())
-</script>
-
 <template>
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
@@ -372,6 +196,182 @@ const isToday = (d: Date) => sameDay(d, new Date())
     @saved="onSaved"
   />
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import * as api from '@/api'
+import type { Appointment, Client, Service, WorkingHours } from '@/types/domain'
+import AppointmentDialog from '@/components/AppointmentDialog.vue'
+import {
+  DAY_SHORT,
+  addDays,
+  formatRange,
+  formatLongDate,
+  formatSpan,
+  formatTime,
+  minutesOfDay,
+  minutesToTime,
+  sameDay,
+  startOfDay,
+  startOfWeek,
+  timeToMinutes,
+  toDateKey,
+  weekday,
+} from '@/utils/dates'
+
+const HOUR_PX = 56
+const toast = useToast()
+
+// „teraz” odświeżane co minutę: przesuwa wyszarzenie przeszłości i linię bieżącej godziny
+const now = ref(new Date())
+const timer = setInterval(() => (now.value = new Date()), 60_000)
+onUnmounted(() => clearInterval(timer))
+
+const view = ref<'week' | 'day'>(window.innerWidth < 900 ? 'day' : 'week')
+const cursor = ref(startOfDay(new Date()))
+const showCancelled = ref(false)
+
+const hours = ref<WorkingHours[]>([])
+const services = ref<Service[]>([])
+const clients = ref<Client[]>([])
+const appointments = ref<Appointment[]>([])
+
+const days = computed(() => {
+  if (view.value === 'day') return [cursor.value]
+  const monday = startOfWeek(cursor.value)
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+})
+
+const rangeLabel = computed(() =>
+  view.value === 'day'
+    ? formatLongDate(cursor.value)
+    : formatRange(days.value[0]!, days.value[days.value.length - 1]!),
+)
+
+// zakres godzin siatki: od najwcześniejszego otwarcia do najpóźniejszego zamknięcia
+const gridStart = computed(() => {
+  const opens = hours.value.filter((h) => h.opensAt).map((h) => timeToMinutes(h.opensAt!))
+  return Math.floor((opens.length ? Math.min(...opens) : 9 * 60) / 60) * 60
+})
+const gridEnd = computed(() => {
+  const closes = hours.value.filter((h) => h.closesAt).map((h) => timeToMinutes(h.closesAt!))
+  return Math.ceil((closes.length ? Math.max(...closes) : 18 * 60) / 60) * 60
+})
+const hourLabels = computed(() => {
+  const out: string[] = []
+  for (let m = gridStart.value; m < gridEnd.value; m += 60)
+    out.push(minutesToTime(m).replace(/^0/, ''))
+  return out
+})
+const gridHeight = computed(() => ((gridEnd.value - gridStart.value) / 60) * HOUR_PX)
+const px = (minutes: number) => (minutes / 60) * HOUR_PX
+
+/** Do której minuty (od północy) dany dzień jest już przeszłością. */
+function pastUntil(day: Date): number {
+  const today = startOfDay(now.value)
+  if (day < today) return gridEnd.value
+  if (day > today) return gridStart.value
+  return Math.min(gridEnd.value, Math.max(gridStart.value, minutesOfDay(now.value)))
+}
+
+function notBookable(reason: 'past' | 'closed') {
+  toast.add({
+    title: reason === 'past' ? 'Ten termin już minął' : 'Poza godzinami pracy gabinetu',
+    description: 'Wizytę można umówić tylko na przyszły termin w godzinach pracy.',
+    color: 'neutral',
+  })
+}
+
+function hoursFor(day: Date) {
+  const wh = hours.value.find((h) => h.weekday === weekday(day))
+  if (!wh?.opensAt || !wh.closesAt) return null
+  return { open: timeToMinutes(wh.opensAt), close: timeToMinutes(wh.closesAt) }
+}
+
+const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
+const clientName = (id: string) => {
+  const c = clients.value.find((x) => x.id === id)
+  return c ? `${c.firstName} ${c.lastName}` : ''
+}
+
+function eventsFor(day: Date) {
+  return appointments.value
+    .filter((a) => sameDay(new Date(a.startAt), day))
+    .filter((a) => showCancelled.value || a.status === 'booked')
+    .map((a) => {
+      const start = minutesOfDay(new Date(a.startAt))
+      return {
+        a,
+        top: px(start - gridStart.value),
+        height: px(a.durationMinutes),
+        short: a.durationMinutes <= 60,
+        past: new Date(a.endAt) <= now.value,
+      }
+    })
+}
+
+async function loadReference() {
+  ;[hours.value, services.value] = await Promise.all([api.listWorkingHours(), api.listServices()])
+  clients.value = await api.listClients()
+}
+
+async function loadAppointments() {
+  const from = days.value[0]!
+  const to = addDays(days.value[days.value.length - 1]!, 1)
+  appointments.value = await api.listAppointments(from, to)
+}
+
+onMounted(async () => {
+  await loadReference()
+  await loadAppointments()
+})
+watch([cursor, view], loadAppointments)
+
+function move(dir: -1 | 1) {
+  cursor.value = addDays(cursor.value, (view.value === 'week' ? 7 : 1) * dir)
+}
+function today() {
+  cursor.value = startOfDay(new Date())
+}
+
+// ---------- okno wizyty ----------
+const dialogOpen = ref(false)
+const editingId = ref<string | null>(null)
+const preset = ref<{ date?: string; time?: string } | null>(null)
+
+function openNew(date?: Date, minutes?: number) {
+  editingId.value = null
+  preset.value = date
+    ? { date: toDateKey(date), time: minutes != null ? minutesToTime(minutes) : undefined }
+    : null
+  dialogOpen.value = true
+}
+function openEdit(a: Appointment) {
+  editingId.value = a.id
+  preset.value = null
+  dialogOpen.value = true
+}
+
+function onColumnClick(day: Date, e: MouseEvent) {
+  const wh = hoursFor(day)
+  if (!wh) return
+  const y = e.offsetY
+  let minutes = gridStart.value + Math.floor(((y / HOUR_PX) * 60) / 15) * 15
+  if (minutes < wh.open || minutes >= wh.close) return notBookable('closed')
+  // kliknięcie w bieżący kwadrans: pierwszy pełny kwadrans od teraz
+  const past = pastUntil(day)
+  if (minutes < past) minutes = Math.ceil(past / 15) * 15
+  if (minutes >= wh.close) return notBookable('past')
+  openNew(day, minutes)
+}
+
+async function onSaved() {
+  clients.value = await api.listClients()
+  await loadAppointments()
+}
+
+const isToday = (d: Date) => sameDay(d, new Date())
+</script>
 
 <style scoped>
 .hatch {

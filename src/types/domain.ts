@@ -47,8 +47,11 @@ export interface Questionnaire {
   hasChronicDisease: boolean
   chronicDiseaseDetails: string
   pregnancy: Pregnancy
+  pregnancyDetails: string
   hasSkinIssues: boolean
   skinIssuesDetails: string
+  /** Informacje spoza pięciu pytań, np. przebyte zabiegi, przeciwwskazania. */
+  additionalInfo: string
   updatedAt: string
   updatedBy: string | null
 }

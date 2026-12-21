@@ -1,56 +1,3 @@
-<script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
-import * as api from '@/api'
-import type { Client } from '@/types/domain'
-import { clientSchema, fieldErrors } from '@/utils/schemas'
-import { errorMessage } from '@/utils/errors'
-import { modalClose, modalUi } from '@/utils/modal'
-
-const props = defineProps<{ client?: Client | null }>()
-const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ saved: [client: Client] }>()
-
-const form = reactive({ firstName: '', lastName: '', phone: '', email: '', notes: '' })
-const errors = ref<Record<string, string>>({})
-const serverError = ref('')
-const saving = ref(false)
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  const c = props.client
-  Object.assign(form, {
-    firstName: c?.firstName ?? '',
-    lastName: c?.lastName ?? '',
-    phone: c?.phone ?? '',
-    email: c?.email ?? '',
-    notes: c?.notes ?? '',
-  })
-  errors.value = {}
-  serverError.value = ''
-})
-
-async function submit() {
-  const parsed = clientSchema.safeParse(form)
-  if (!parsed.success) {
-    errors.value = fieldErrors(parsed.error)
-    return
-  }
-  errors.value = {}
-  saving.value = true
-  try {
-    const saved = props.client
-      ? await api.updateClient(props.client.id, parsed.data)
-      : await api.createClient(parsed.data)
-    emit('saved', saved)
-    open.value = false
-  } catch (e) {
-    serverError.value = errorMessage(e)
-  } finally {
-    saving.value = false
-  }
-}
-</script>
-
 <template>
   <UModal
     v-model:open="open"
@@ -130,3 +77,56 @@ async function submit() {
     </template>
   </UModal>
 </template>
+
+<script setup lang="ts">
+import { reactive, ref, watch } from 'vue'
+import * as api from '@/api'
+import type { Client } from '@/types/domain'
+import { clientSchema, fieldErrors } from '@/utils/schemas'
+import { errorMessage } from '@/utils/errors'
+import { modalClose, modalUi } from '@/utils/modal'
+
+const props = defineProps<{ client?: Client | null }>()
+const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ saved: [client: Client] }>()
+
+const form = reactive({ firstName: '', lastName: '', phone: '', email: '', notes: '' })
+const errors = ref<Record<string, string>>({})
+const serverError = ref('')
+const saving = ref(false)
+
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  const c = props.client
+  Object.assign(form, {
+    firstName: c?.firstName ?? '',
+    lastName: c?.lastName ?? '',
+    phone: c?.phone ?? '',
+    email: c?.email ?? '',
+    notes: c?.notes ?? '',
+  })
+  errors.value = {}
+  serverError.value = ''
+})
+
+async function submit() {
+  const parsed = clientSchema.safeParse(form)
+  if (!parsed.success) {
+    errors.value = fieldErrors(parsed.error)
+    return
+  }
+  errors.value = {}
+  saving.value = true
+  try {
+    const saved = props.client
+      ? await api.updateClient(props.client.id, parsed.data)
+      : await api.createClient(parsed.data)
+    emit('saved', saved)
+    open.value = false
+  } catch (e) {
+    serverError.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+</script>

@@ -1,36 +1,3 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import * as api from '@/api'
-import type { Service } from '@/types/domain'
-import ServiceFormDialog from '@/components/ServiceFormDialog.vue'
-import { formatPrice } from '@/utils/money'
-
-const toast = useToast()
-const services = ref<Service[]>([])
-const dialog = ref(false)
-const editing = ref<Service | null>(null)
-
-async function load() {
-  services.value = await api.listServices()
-}
-onMounted(load)
-
-const activeCount = computed(() => services.value.filter((s) => s.isActive).length)
-
-function openNew() {
-  editing.value = null
-  dialog.value = true
-}
-function openEdit(s: Service) {
-  editing.value = s
-  dialog.value = true
-}
-async function onSaved() {
-  toast.add({ title: editing.value ? 'Zapisano usługę' : 'Dodano usługę', color: 'success' })
-  await load()
-}
-</script>
-
 <template>
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
@@ -83,3 +50,36 @@ async function onSaved() {
 
   <ServiceFormDialog v-model:open="dialog" :service="editing" @saved="onSaved" />
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import * as api from '@/api'
+import type { Service } from '@/types/domain'
+import ServiceFormDialog from '@/components/ServiceFormDialog.vue'
+import { formatPrice } from '@/utils/money'
+
+const toast = useToast()
+const services = ref<Service[]>([])
+const dialog = ref(false)
+const editing = ref<Service | null>(null)
+
+async function load() {
+  services.value = await api.listServices()
+}
+onMounted(load)
+
+const activeCount = computed(() => services.value.filter((s) => s.isActive).length)
+
+function openNew() {
+  editing.value = null
+  dialog.value = true
+}
+function openEdit(s: Service) {
+  editing.value = s
+  dialog.value = true
+}
+async function onSaved() {
+  toast.add({ title: editing.value ? 'Zapisano usługę' : 'Dodano usługę', color: 'success' })
+  await load()
+}
+</script>

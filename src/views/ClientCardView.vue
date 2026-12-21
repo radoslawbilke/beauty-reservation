@@ -1,94 +1,3 @@
-<script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import * as api from '@/api'
-import type { Appointment, Client, Profile, Questionnaire, Service } from '@/types/domain'
-import { useAuth } from '@/composables/useAuth'
-import ClientFormDialog from '@/components/ClientFormDialog.vue'
-import AppointmentDialog from '@/components/AppointmentDialog.vue'
-import QuestionnaireSection from '@/components/QuestionnaireSection.vue'
-import { formatDate, formatSpan } from '@/utils/dates'
-import { formatPrice } from '@/utils/money'
-import { errorMessage } from '@/utils/errors'
-
-const props = defineProps<{ id: string }>()
-const router = useRouter()
-const toast = useToast()
-const { isAdmin } = useAuth()
-
-const client = ref<Client | null>(null)
-const questionnaire = ref<Questionnaire | null>(null)
-const appointments = ref<Appointment[]>([])
-const services = ref<Service[]>([])
-const profiles = ref<Profile[]>([])
-const notFound = ref(false)
-
-const editDialog = ref(false)
-const apptDialog = ref(false)
-const apptId = ref<string | null>(null)
-const deleting = ref(false)
-
-async function load() {
-  const [c, q, a, s, p] = await Promise.all([
-    api.getClient(props.id),
-    api.getQuestionnaire(props.id),
-    api.listClientAppointments(props.id),
-    api.listServices(),
-    api.listProfiles(),
-  ])
-  notFound.value = !c
-  client.value = c
-  questionnaire.value = q
-  appointments.value = a
-  services.value = s
-  profiles.value = p
-}
-onMounted(load)
-watch(() => props.id, load)
-
-const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
-const canDelete = computed(() => isAdmin.value && appointments.value.length === 0)
-
-function status(a: Appointment) {
-  if (a.status === 'cancelled')
-    return {
-      label: a.cancelReason ? `Anulowana · ${a.cancelReason}` : 'Anulowana',
-      cls: 'badge-danger',
-    }
-  if (new Date(a.endAt) < new Date()) return { label: 'Odbyta', cls: 'badge-muted' }
-  return { label: 'Zaplanowana', cls: 'badge-ok' }
-}
-
-function openAppointment(id: string | null) {
-  apptId.value = id
-  apptDialog.value = true
-}
-
-async function remove() {
-  if (
-    !client.value ||
-    !confirm(`Usunąć klienta ${client.value.firstName} ${client.value.lastName} i jego wywiad?`)
-  )
-    return
-  deleting.value = true
-  try {
-    await api.deleteClient(client.value.id)
-    toast.add({ title: 'Klient usunięty', color: 'success' })
-    router.push({ name: 'clients' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    deleting.value = false
-  }
-}
-
-const deleteHint = computed(() => {
-  if (!isAdmin.value) return 'Usuwać klientów może tylko administrator.'
-  const n = appointments.value.length
-  return n ? `Nie można usunąć klienta z wizytami (ma ich ${n}, także anulowane się liczą).` : ''
-})
-</script>
-
 <template>
   <RouterLink
     :to="{ name: 'clients' }"
@@ -197,3 +106,94 @@ const deleteHint = computed(() => {
     />
   </template>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import * as api from '@/api'
+import type { Appointment, Client, Profile, Questionnaire, Service } from '@/types/domain'
+import { useAuth } from '@/composables/useAuth'
+import ClientFormDialog from '@/components/ClientFormDialog.vue'
+import AppointmentDialog from '@/components/AppointmentDialog.vue'
+import QuestionnaireSection from '@/components/QuestionnaireSection.vue'
+import { formatDate, formatSpan } from '@/utils/dates'
+import { formatPrice } from '@/utils/money'
+import { errorMessage } from '@/utils/errors'
+
+const props = defineProps<{ id: string }>()
+const router = useRouter()
+const toast = useToast()
+const { isAdmin } = useAuth()
+
+const client = ref<Client | null>(null)
+const questionnaire = ref<Questionnaire | null>(null)
+const appointments = ref<Appointment[]>([])
+const services = ref<Service[]>([])
+const profiles = ref<Profile[]>([])
+const notFound = ref(false)
+
+const editDialog = ref(false)
+const apptDialog = ref(false)
+const apptId = ref<string | null>(null)
+const deleting = ref(false)
+
+async function load() {
+  const [c, q, a, s, p] = await Promise.all([
+    api.getClient(props.id),
+    api.getQuestionnaire(props.id),
+    api.listClientAppointments(props.id),
+    api.listServices(),
+    api.listProfiles(),
+  ])
+  notFound.value = !c
+  client.value = c
+  questionnaire.value = q
+  appointments.value = a
+  services.value = s
+  profiles.value = p
+}
+onMounted(load)
+watch(() => props.id, load)
+
+const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
+const canDelete = computed(() => isAdmin.value && appointments.value.length === 0)
+
+function status(a: Appointment) {
+  if (a.status === 'cancelled')
+    return {
+      label: a.cancelReason ? `Anulowana · ${a.cancelReason}` : 'Anulowana',
+      cls: 'badge-danger',
+    }
+  if (new Date(a.endAt) < new Date()) return { label: 'Odbyta', cls: 'badge-muted' }
+  return { label: 'Zaplanowana', cls: 'badge-ok' }
+}
+
+function openAppointment(id: string | null) {
+  apptId.value = id
+  apptDialog.value = true
+}
+
+async function remove() {
+  if (
+    !client.value ||
+    !confirm(`Usunąć klienta ${client.value.firstName} ${client.value.lastName} i jego wywiad?`)
+  )
+    return
+  deleting.value = true
+  try {
+    await api.deleteClient(client.value.id)
+    toast.add({ title: 'Klient usunięty', color: 'success' })
+    router.push({ name: 'clients' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    deleting.value = false
+  }
+}
+
+const deleteHint = computed(() => {
+  if (!isAdmin.value) return 'Usuwać klientów może tylko administrator.'
+  const n = appointments.value.length
+  return n ? `Nie można usunąć klienta z wizytami (ma ich ${n}, także anulowane się liczą).` : ''
+})
+</script>

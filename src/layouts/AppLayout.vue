@@ -1,20 +1,3 @@
-<script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { useAuth } from '@/composables/useAuth'
-
-const { user, isAdmin, signOut } = useAuth()
-const router = useRouter()
-
-async function logout() {
-  await signOut()
-  router.push({ name: 'login' })
-}
-
-const linkClass =
-  'block px-4 py-3 font-display text-xs font-medium uppercase tracking-[2px] text-[#36373A] no-underline hover:bg-[#F2F0ED]'
-const activeClass = '!bg-[#222325] !text-[#F9F8F7] font-semibold'
-</script>
-
 <template>
   <div class="flex min-h-screen flex-wrap bg-[#F9F8F7]">
     <nav
@@ -68,3 +51,20 @@ const activeClass = '!bg-[#222325] !text-[#F9F8F7] font-semibold'
     </main>
   </div>
 </template>
+
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+
+const { user, isAdmin, signOut } = useAuth()
+const router = useRouter()
+
+async function logout() {
+  await signOut()
+  router.push({ name: 'login' })
+}
+
+const linkClass =
+  'block px-4 py-3 font-display text-xs font-medium uppercase tracking-[2px] text-[#36373A] no-underline hover:bg-[#F2F0ED]'
+const activeClass = '!bg-[#222325] !text-[#F9F8F7] font-semibold'
+</script>

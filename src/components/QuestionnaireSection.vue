@@ -1,112 +1,3 @@
-<script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import * as api from '@/api'
-import type { Pregnancy, Profile, Questionnaire, QuestionnaireInput } from '@/types/domain'
-import { formatDateTime } from '@/utils/dates'
-import { errorMessage } from '@/utils/errors'
-
-const props = defineProps<{
-  clientId: string
-  questionnaire: Questionnaire | null
-  profiles: Profile[]
-}>()
-const emit = defineEmits<{ saved: [q: Questionnaire] }>()
-const toast = useToast()
-
-type BoolKey = 'hasAllergies' | 'takesMedication' | 'hasChronicDisease' | 'hasSkinIssues'
-type DetailKey =
-  'allergiesDetails' | 'medicationDetails' | 'chronicDiseaseDetails' | 'skinIssuesDetails'
-
-const QUESTIONS: { key: BoolKey; details: DetailKey; text: string }[] = [
-  {
-    key: 'hasAllergies',
-    details: 'allergiesDetails',
-    text: 'Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)?',
-  },
-  {
-    key: 'takesMedication',
-    details: 'medicationDetails',
-    text: 'Czy przyjmuje Pan/Pani na stałe leki?',
-  },
-  {
-    key: 'hasChronicDisease',
-    details: 'chronicDiseaseDetails',
-    text: 'Czy choruje Pan/Pani przewlekle (np. cukrzyca, choroby serca, epilepsja)?',
-  },
-  {
-    key: 'hasSkinIssues',
-    details: 'skinIssuesDetails',
-    text: 'Czy w miejscu zabiegu są zmiany skórne, stany zapalne lub świeże blizny?',
-  },
-]
-const PREGNANCY_Q = 'Czy jest Pani w ciąży lub karmi piersią?'
-const PREGNANCY_LABEL: Record<Pregnancy, string> = { yes: 'Tak', no: 'Nie', na: 'Nie dotyczy' }
-
-const editing = ref(false)
-const saving = ref(false)
-const error = ref('')
-
-const empty: QuestionnaireInput = {
-  hasAllergies: false,
-  allergiesDetails: '',
-  takesMedication: false,
-  medicationDetails: '',
-  hasChronicDisease: false,
-  chronicDiseaseDetails: '',
-  pregnancy: 'no',
-  hasSkinIssues: false,
-  skinIssuesDetails: '',
-}
-const form = reactive<QuestionnaireInput>({ ...empty })
-
-// kolejność jak w docs/01-requirements.md: pytanie o ciążę jest czwarte
-const rows = computed(() => {
-  const q = props.questionnaire
-  if (!q) return []
-  const yesNo = QUESTIONS.map((x) => ({
-    text: x.text,
-    answer: q[x.key] ? 'Tak' : 'Nie',
-    yes: q[x.key],
-    details: q[x.details],
-  }))
-  const preg = {
-    text: PREGNANCY_Q,
-    answer: PREGNANCY_LABEL[q.pregnancy],
-    yes: q.pregnancy === 'yes',
-    details: '',
-  }
-  return [...yesNo.slice(0, 3), preg, yesNo[3]!]
-})
-
-const updatedBy = computed(
-  () => props.profiles.find((p) => p.id === props.questionnaire?.updatedBy)?.fullName,
-)
-
-function startEdit() {
-  const q = props.questionnaire
-  Object.assign(form, q ? { ...empty, ...q } : empty)
-  error.value = ''
-  editing.value = true
-}
-
-async function save() {
-  saving.value = true
-  error.value = ''
-  try {
-    const input: QuestionnaireInput = { ...form }
-    for (const x of QUESTIONS) if (!input[x.key]) input[x.details] = ''
-    const saved = await api.saveQuestionnaire(props.clientId, input)
-    emit('saved', saved)
-    editing.value = false
-    toast.add({ title: 'Wywiad zapisany', color: 'success' })
-  } catch (e) {
-    error.value = errorMessage(e)
-  } finally {
-    saving.value = false
-  }
-}
-</script>
-
 <template>
   <section class="panel flex flex-[999_1_480px] flex-col gap-5 p-7">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -130,8 +21,16 @@ async function save() {
           </span>
           <div class="flex flex-col gap-1">
             <span class="text-[15px] text-[#222325]">{{ r.text }}</span>
-            <span v-if="r.details" class="text-[15px] text-[#36373A]">{{ r.details }}</span>
+            <span v-if="r.details" class="text-[15px] whitespace-pre-line text-[#36373A]">{{
+              r.details
+            }}</span>
           </div>
+        </div>
+        <div v-if="questionnaire.additionalInfo" class="flex flex-col gap-1.5 bg-[#FBF9F7] p-4">
+          <span class="lbl !text-[10px] !text-[#6B6C70]">Inne informacje</span>
+          <span class="text-[15px] whitespace-pre-line text-[#36373A]">{{
+            questionnaire.additionalInfo
+          }}</span>
         </div>
       </div>
       <div v-else class="alert-warn">
@@ -154,75 +53,54 @@ async function save() {
     <!-- edycja -->
     <form v-else class="flex flex-col gap-5" @submit.prevent="save">
       <div v-if="error" role="alert" class="alert-error">{{ error }}</div>
+
       <fieldset
-        v-for="(x, i) in QUESTIONS.slice(0, 3)"
-        :key="x.key"
+        v-for="(q, i) in EDIT_ORDER"
+        :key="q.id"
         class="m-0 flex flex-col gap-2 border-0 border-b border-[#EFEBE6] p-0 pb-4"
       >
-        <legend class="pb-2 text-[15px] text-[#222325]">{{ i + 1 }}. {{ x.text }}</legend>
-        <div class="flex gap-6">
-          <label class="flex min-h-11 items-center gap-2"
-            ><input v-model="form[x.key]" type="radio" :value="true" class="accent-[#222325]" />
-            Tak</label
-          >
-          <label class="flex min-h-11 items-center gap-2"
-            ><input v-model="form[x.key]" type="radio" :value="false" class="accent-[#222325]" />
-            Nie</label
-          >
-        </div>
-        <input
-          v-if="form[x.key]"
-          v-model="form[x.details]"
-          class="fld"
-          :aria-label="'Szczegóły: ' + x.text"
-          placeholder="Opis"
-        />
-      </fieldset>
-
-      <fieldset class="m-0 flex flex-col gap-2 border-0 border-b border-[#EFEBE6] p-0 pb-4">
-        <legend class="pb-2 text-[15px] text-[#222325]">4. {{ PREGNANCY_Q }}</legend>
+        <legend class="pb-2 text-[15px] text-[#222325]">{{ i + 1 }}. {{ q.text }}</legend>
         <div class="flex flex-wrap gap-6">
-          <label
-            v-for="(label, val) in PREGNANCY_LABEL"
-            :key="val"
-            class="flex min-h-11 items-center gap-2"
-          >
-            <input v-model="form.pregnancy" type="radio" :value="val" class="accent-[#222325]" />
-            {{ label }}
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend class="pb-2 text-[15px] text-[#222325]">5. {{ QUESTIONS[3]!.text }}</legend>
-        <div class="flex gap-6">
-          <label class="flex min-h-11 items-center gap-2"
-            ><input
-              v-model="form.hasSkinIssues"
-              type="radio"
-              :value="true"
-              class="accent-[#222325]"
-            />
-            Tak</label
-          >
-          <label class="flex min-h-11 items-center gap-2"
-            ><input
-              v-model="form.hasSkinIssues"
-              type="radio"
-              :value="false"
-              class="accent-[#222325]"
-            />
-            Nie</label
-          >
+          <template v-if="q.kind === 'bool'">
+            <label class="flex min-h-11 items-center gap-2">
+              <input v-model="form[q.key]" type="radio" :value="true" class="accent-[#222325]" />
+              Tak
+            </label>
+            <label class="flex min-h-11 items-center gap-2">
+              <input v-model="form[q.key]" type="radio" :value="false" class="accent-[#222325]" />
+              Nie
+            </label>
+          </template>
+          <template v-else>
+            <label
+              v-for="(label, val) in PREGNANCY_LABEL"
+              :key="val"
+              class="flex min-h-11 items-center gap-2"
+            >
+              <input v-model="form.pregnancy" type="radio" :value="val" class="accent-[#222325]" />
+              {{ label }}
+            </label>
+          </template>
         </div>
         <input
-          v-if="form.hasSkinIssues"
-          v-model="form.skinIssuesDetails"
+          v-model="form[q.details]"
           class="fld"
-          aria-label="Szczegóły zmian skórnych"
-          placeholder="Opis"
+          maxlength="500"
+          :aria-label="'Uwagi: ' + q.text"
+          :placeholder="isYes(q) ? 'Opisz szczegóły' : 'Uwagi (opcjonalnie)'"
         />
       </fieldset>
+
+      <div class="flex flex-col gap-2">
+        <label class="lbl" for="q-additional">Inne informacje</label>
+        <textarea
+          id="q-additional"
+          v-model="form.additionalInfo"
+          class="fld min-h-24 py-3"
+          maxlength="2000"
+          placeholder="Np. przebyte zabiegi, przeciwwskazania spoza listy, preferencje klienta"
+        ></textarea>
+      </div>
 
       <div class="flex flex-wrap justify-end gap-3">
         <button type="button" class="btn btn-outline" @click="editing = false">Anuluj</button>
@@ -231,3 +109,133 @@ async function save() {
     </form>
   </section>
 </template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import * as api from '@/api'
+import type { Pregnancy, Profile, Questionnaire, QuestionnaireInput } from '@/types/domain'
+import { formatDateTime } from '@/utils/dates'
+import { errorMessage } from '@/utils/errors'
+
+const props = defineProps<{
+  clientId: string
+  questionnaire: Questionnaire | null
+  profiles: Profile[]
+}>()
+const emit = defineEmits<{ saved: [q: Questionnaire] }>()
+const toast = useToast()
+
+type BoolKey = 'hasAllergies' | 'takesMedication' | 'hasChronicDisease' | 'hasSkinIssues'
+type DetailKey =
+  | 'allergiesDetails'
+  | 'medicationDetails'
+  | 'chronicDiseaseDetails'
+  | 'pregnancyDetails'
+  | 'skinIssuesDetails'
+
+type Question =
+  | { kind: 'bool'; id: string; key: BoolKey; details: DetailKey; text: string }
+  | { kind: 'pregnancy'; id: string; details: DetailKey; text: string }
+
+const PREGNANCY_LABEL: Record<Pregnancy, string> = { yes: 'Tak', no: 'Nie', na: 'Nie dotyczy' }
+
+// kolejność jak w docs/01-requirements.md: pytanie o ciążę jest czwarte
+const EDIT_ORDER: Question[] = [
+  {
+    kind: 'bool',
+    id: 'allergies',
+    key: 'hasAllergies',
+    details: 'allergiesDetails',
+    text: 'Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)?',
+  },
+  {
+    kind: 'bool',
+    id: 'medication',
+    key: 'takesMedication',
+    details: 'medicationDetails',
+    text: 'Czy przyjmuje Pan/Pani na stałe leki?',
+  },
+  {
+    kind: 'bool',
+    id: 'chronic',
+    key: 'hasChronicDisease',
+    details: 'chronicDiseaseDetails',
+    text: 'Czy choruje Pan/Pani przewlekle (np. cukrzyca, choroby serca, epilepsja)?',
+  },
+  {
+    kind: 'pregnancy',
+    id: 'pregnancy',
+    details: 'pregnancyDetails',
+    text: 'Czy jest Pani w ciąży lub karmi piersią?',
+  },
+  {
+    kind: 'bool',
+    id: 'skin',
+    key: 'hasSkinIssues',
+    details: 'skinIssuesDetails',
+    text: 'Czy w miejscu zabiegu są zmiany skórne, stany zapalne lub świeże blizny?',
+  },
+]
+
+const editing = ref(false)
+const saving = ref(false)
+const error = ref('')
+
+const empty: QuestionnaireInput = {
+  hasAllergies: false,
+  allergiesDetails: '',
+  takesMedication: false,
+  medicationDetails: '',
+  hasChronicDisease: false,
+  chronicDiseaseDetails: '',
+  pregnancy: 'no',
+  pregnancyDetails: '',
+  hasSkinIssues: false,
+  skinIssuesDetails: '',
+  additionalInfo: '',
+}
+const form = reactive<QuestionnaireInput>({ ...empty })
+
+const isYes = (q: Question, src: QuestionnaireInput = form) =>
+  q.kind === 'bool' ? src[q.key] : src.pregnancy === 'yes'
+
+const rows = computed(() => {
+  const q = props.questionnaire
+  if (!q) return []
+  return EDIT_ORDER.map((x) => ({
+    text: x.text,
+    answer: x.kind === 'bool' ? (q[x.key] ? 'Tak' : 'Nie') : PREGNANCY_LABEL[q.pregnancy],
+    yes: isYes(x, q),
+    details: q[x.details] ?? '',
+  }))
+})
+
+const updatedBy = computed(
+  () => props.profiles.find((p) => p.id === props.questionnaire?.updatedBy)?.fullName,
+)
+
+function startEdit() {
+  const q = props.questionnaire
+  // starsze wpisy mogą nie mieć nowych pól, więc uzupełniamy je pustymi wartościami
+  Object.assign(form, q ? { ...empty, ...q } : empty)
+  error.value = ''
+  editing.value = true
+}
+
+async function save() {
+  saving.value = true
+  error.value = ''
+  try {
+    const input: QuestionnaireInput = { ...form }
+    for (const x of EDIT_ORDER) input[x.details] = input[x.details].trim()
+    const saved = await api.saveQuestionnaire(props.clientId, input)
+    emit('saved', saved)
+    editing.value = false
+    toast.add({ title: 'Wywiad zapisany', color: 'success' })
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+</script>

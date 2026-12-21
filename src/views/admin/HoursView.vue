@@ -1,128 +1,3 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import * as api from '@/api'
-import type { Appointment, Client, Service, WorkingHours } from '@/types/domain'
-import {
-  DAY_NAMES,
-  DAY_SHORT,
-  addDays,
-  formatShortDay,
-  formatSpan,
-  minutesOfDay,
-  minutesToTime,
-  timeToMinutes,
-  weekday,
-} from '@/utils/dates'
-import { errorMessage } from '@/utils/errors'
-
-interface Row {
-  weekday: number
-  open: boolean
-  from: string
-  to: string
-}
-
-const toast = useToast()
-const rows = ref<Row[]>([])
-const saving = ref(false)
-const upcoming = ref<Appointment[]>([])
-const services = ref<Service[]>([])
-const clients = ref<Client[]>([])
-const saved = ref('')
-
-onMounted(async () => {
-  const hours = await api.listWorkingHours()
-  rows.value = hours.map((h) => ({
-    weekday: h.weekday,
-    open: !!h.opensAt,
-    from: h.opensAt ?? '09:00',
-    to: h.closesAt ?? '17:00',
-  }))
-  saved.value = JSON.stringify(rows.value)
-  const now = new Date()
-  ;[services.value, clients.value, upcoming.value] = await Promise.all([
-    api.listServices(),
-    api.listClients(),
-    api.listAppointments(now, addDays(now, 365)),
-  ])
-})
-
-const invalid = computed(() =>
-  rows.value.filter(
-    (r) => r.open && (!r.from || !r.to || timeToMinutes(r.from) >= timeToMinutes(r.to)),
-  ),
-)
-
-async function save() {
-  if (invalid.value.length) return
-  saving.value = true
-  try {
-    const hours: WorkingHours[] = rows.value.map((r) => ({
-      weekday: r.weekday,
-      opensAt: r.open ? r.from : null,
-      closesAt: r.open ? r.to : null,
-    }))
-    await api.saveWorkingHours(hours)
-    saved.value = JSON.stringify(rows.value)
-    toast.add({ title: 'Zapisano godziny pracy', color: 'success' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    saving.value = false
-  }
-}
-
-/**
- * Umówione wizyty, które przy godzinach z formularza wypadają poza godzinami pracy.
- * Liczone na żywo, więc widać je jeszcze przed zapisem. Zapis ich nie usuwa ani nie przesuwa.
- */
-const outside = computed(() =>
-  upcoming.value.filter((a) => {
-    if (a.status !== 'booked') return false
-    const s = new Date(a.startAt)
-    const r = rows.value.find((x) => x.weekday === weekday(s))
-    if (!r || !valid(r)) return !r?.open
-    return (
-      minutesOfDay(s) < timeToMinutes(r.from) ||
-      minutesOfDay(new Date(a.endAt)) > timeToMinutes(r.to)
-    )
-  }),
-)
-
-const dirty = computed(() => !!saved.value && JSON.stringify(rows.value) !== saved.value)
-
-// ---------- podgląd tygodnia (na żywo, przed zapisem) ----------
-const valid = (r: Row) =>
-  r.open && !!r.from && !!r.to && timeToMinutes(r.from) < timeToMinutes(r.to)
-
-const scale = computed(() => {
-  const open = rows.value.filter(valid)
-  const from = Math.min(8 * 60, ...open.map((r) => timeToMinutes(r.from)))
-  const to = Math.max(20 * 60, ...open.map((r) => timeToMinutes(r.to)))
-  const start = Math.floor(from / 60) * 60
-  const end = Math.ceil(to / 60) * 60
-  const ticks: number[] = []
-  for (let m = start; m <= end; m += 180) ticks.push(m)
-  return { start, end, ticks }
-})
-const pct = (m: number) => ((m - scale.value.start) / (scale.value.end - scale.value.start)) * 100
-
-const totals = computed(() => {
-  const open = rows.value.filter(valid)
-  const minutes = open.reduce((sum, r) => sum + timeToMinutes(r.to) - timeToMinutes(r.from), 0)
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return { days: open.length, label: m ? `${h} h ${m} min` : `${h} h` }
-})
-const short = (t: string) => t.replace(/^0/, '')
-
-const describe = (a: Appointment) => {
-  const svc = services.value.find((s) => s.id === a.serviceId)?.name ?? ''
-  const c = clients.value.find((x) => x.id === a.clientId)
-  return `${formatShortDay(a.startAt)}, ${formatSpan(a.startAt, a.endAt)}, ${svc}${c ? ` (${c.firstName} ${c.lastName})` : ''}`
-}
-</script>
-
 <template>
   <header class="flex flex-col gap-1.5">
     <h1 class="page-title">Godziny pracy</h1>
@@ -288,6 +163,131 @@ const describe = (a: Appointment) => {
     </aside>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import * as api from '@/api'
+import type { Appointment, Client, Service, WorkingHours } from '@/types/domain'
+import {
+  DAY_NAMES,
+  DAY_SHORT,
+  addDays,
+  formatShortDay,
+  formatSpan,
+  minutesOfDay,
+  minutesToTime,
+  timeToMinutes,
+  weekday,
+} from '@/utils/dates'
+import { errorMessage } from '@/utils/errors'
+
+interface Row {
+  weekday: number
+  open: boolean
+  from: string
+  to: string
+}
+
+const toast = useToast()
+const rows = ref<Row[]>([])
+const saving = ref(false)
+const upcoming = ref<Appointment[]>([])
+const services = ref<Service[]>([])
+const clients = ref<Client[]>([])
+const saved = ref('')
+
+onMounted(async () => {
+  const hours = await api.listWorkingHours()
+  rows.value = hours.map((h) => ({
+    weekday: h.weekday,
+    open: !!h.opensAt,
+    from: h.opensAt ?? '09:00',
+    to: h.closesAt ?? '17:00',
+  }))
+  saved.value = JSON.stringify(rows.value)
+  const now = new Date()
+  ;[services.value, clients.value, upcoming.value] = await Promise.all([
+    api.listServices(),
+    api.listClients(),
+    api.listAppointments(now, addDays(now, 365)),
+  ])
+})
+
+const invalid = computed(() =>
+  rows.value.filter(
+    (r) => r.open && (!r.from || !r.to || timeToMinutes(r.from) >= timeToMinutes(r.to)),
+  ),
+)
+
+async function save() {
+  if (invalid.value.length) return
+  saving.value = true
+  try {
+    const hours: WorkingHours[] = rows.value.map((r) => ({
+      weekday: r.weekday,
+      opensAt: r.open ? r.from : null,
+      closesAt: r.open ? r.to : null,
+    }))
+    await api.saveWorkingHours(hours)
+    saved.value = JSON.stringify(rows.value)
+    toast.add({ title: 'Zapisano godziny pracy', color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+/**
+ * Umówione wizyty, które przy godzinach z formularza wypadają poza godzinami pracy.
+ * Liczone na żywo, więc widać je jeszcze przed zapisem. Zapis ich nie usuwa ani nie przesuwa.
+ */
+const outside = computed(() =>
+  upcoming.value.filter((a) => {
+    if (a.status !== 'booked') return false
+    const s = new Date(a.startAt)
+    const r = rows.value.find((x) => x.weekday === weekday(s))
+    if (!r || !valid(r)) return !r?.open
+    return (
+      minutesOfDay(s) < timeToMinutes(r.from) ||
+      minutesOfDay(new Date(a.endAt)) > timeToMinutes(r.to)
+    )
+  }),
+)
+
+const dirty = computed(() => !!saved.value && JSON.stringify(rows.value) !== saved.value)
+
+// ---------- podgląd tygodnia (na żywo, przed zapisem) ----------
+const valid = (r: Row) =>
+  r.open && !!r.from && !!r.to && timeToMinutes(r.from) < timeToMinutes(r.to)
+
+const scale = computed(() => {
+  const open = rows.value.filter(valid)
+  const from = Math.min(8 * 60, ...open.map((r) => timeToMinutes(r.from)))
+  const to = Math.max(20 * 60, ...open.map((r) => timeToMinutes(r.to)))
+  const start = Math.floor(from / 60) * 60
+  const end = Math.ceil(to / 60) * 60
+  const ticks: number[] = []
+  for (let m = start; m <= end; m += 180) ticks.push(m)
+  return { start, end, ticks }
+})
+const pct = (m: number) => ((m - scale.value.start) / (scale.value.end - scale.value.start)) * 100
+
+const totals = computed(() => {
+  const open = rows.value.filter(valid)
+  const minutes = open.reduce((sum, r) => sum + timeToMinutes(r.to) - timeToMinutes(r.from), 0)
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return { days: open.length, label: m ? `${h} h ${m} min` : `${h} h` }
+})
+const short = (t: string) => t.replace(/^0/, '')
+
+const describe = (a: Appointment) => {
+  const svc = services.value.find((s) => s.id === a.serviceId)?.name ?? ''
+  const c = clients.value.find((x) => x.id === a.clientId)
+  return `${formatShortDay(a.startAt)}, ${formatSpan(a.startAt, a.endAt)}, ${svc}${c ? ` (${c.firstName} ${c.lastName})` : ''}`
+}
+</script>
 
 <style scoped>
 .hatch {

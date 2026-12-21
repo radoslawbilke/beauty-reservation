@@ -1,47 +1,3 @@
-<script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
-import * as api from '@/api'
-import type { Profile, Role } from '@/types/domain'
-import { fieldErrors, newUserSchema } from '@/utils/schemas'
-import { errorMessage } from '@/utils/errors'
-import { modalClose, modalUi } from '@/utils/modal'
-
-const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ saved: [user: Profile] }>()
-
-const form = reactive({ fullName: '', email: '', role: 'employee' as Role, password: '' })
-const errors = ref<Record<string, string>>({})
-const serverError = ref('')
-const saving = ref(false)
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  Object.assign(form, { fullName: '', email: '', role: 'employee', password: '' })
-  errors.value = {}
-  serverError.value = ''
-})
-
-async function submit() {
-  serverError.value = ''
-  const parsed = newUserSchema.safeParse(form)
-  if (!parsed.success) {
-    errors.value = fieldErrors(parsed.error)
-    return
-  }
-  errors.value = {}
-  saving.value = true
-  try {
-    const user = await api.createUser(parsed.data)
-    emit('saved', user)
-    open.value = false
-  } catch (e) {
-    serverError.value = errorMessage(e)
-  } finally {
-    saving.value = false
-  }
-}
-</script>
-
 <template>
   <UModal
     v-model:open="open"
@@ -112,3 +68,47 @@ async function submit() {
     </template>
   </UModal>
 </template>
+
+<script setup lang="ts">
+import { reactive, ref, watch } from 'vue'
+import * as api from '@/api'
+import type { Profile, Role } from '@/types/domain'
+import { fieldErrors, newUserSchema } from '@/utils/schemas'
+import { errorMessage } from '@/utils/errors'
+import { modalClose, modalUi } from '@/utils/modal'
+
+const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ saved: [user: Profile] }>()
+
+const form = reactive({ fullName: '', email: '', role: 'employee' as Role, password: '' })
+const errors = ref<Record<string, string>>({})
+const serverError = ref('')
+const saving = ref(false)
+
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  Object.assign(form, { fullName: '', email: '', role: 'employee', password: '' })
+  errors.value = {}
+  serverError.value = ''
+})
+
+async function submit() {
+  serverError.value = ''
+  const parsed = newUserSchema.safeParse(form)
+  if (!parsed.success) {
+    errors.value = fieldErrors(parsed.error)
+    return
+  }
+  errors.value = {}
+  saving.value = true
+  try {
+    const user = await api.createUser(parsed.data)
+    emit('saved', user)
+    open.value = false
+  } catch (e) {
+    serverError.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+</script>

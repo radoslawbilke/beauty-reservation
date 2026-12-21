@@ -1,60 +1,3 @@
-<script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
-import * as api from '@/api'
-import type { Service } from '@/types/domain'
-import { fieldErrors, parseDecimal, serviceSchema } from '@/utils/schemas'
-import { errorMessage } from '@/utils/errors'
-import { modalClose, modalUi } from '@/utils/modal'
-
-const props = defineProps<{ service?: Service | null }>()
-const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ saved: [service: Service] }>()
-
-const form = reactive({ name: '', duration: '', price: '', isActive: true })
-const errors = ref<Record<string, string>>({})
-const serverError = ref('')
-const saving = ref(false)
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  const s = props.service
-  Object.assign(form, {
-    name: s?.name ?? '',
-    duration: s ? String(s.durationMinutes) : '',
-    price: s ? s.price.toFixed(2).replace('.', ',') : '',
-    isActive: s?.isActive ?? true,
-  })
-  errors.value = {}
-  serverError.value = ''
-})
-
-async function submit() {
-  const parsed = serviceSchema.safeParse({
-    name: form.name,
-    durationMinutes: form.duration === '' ? undefined : Number(form.duration),
-    price: form.price === '' ? undefined : parseDecimal(form.price),
-    isActive: form.isActive,
-  })
-  if (!parsed.success) {
-    errors.value = fieldErrors(parsed.error)
-    return
-  }
-  errors.value = {}
-  saving.value = true
-  try {
-    const saved = props.service
-      ? await api.updateService(props.service.id, parsed.data)
-      : await api.createService(parsed.data)
-    emit('saved', saved)
-    open.value = false
-  } catch (e) {
-    serverError.value = errorMessage(e)
-  } finally {
-    saving.value = false
-  }
-}
-</script>
-
 <template>
   <UModal
     v-model:open="open"
@@ -119,3 +62,60 @@ async function submit() {
     </template>
   </UModal>
 </template>
+
+<script setup lang="ts">
+import { reactive, ref, watch } from 'vue'
+import * as api from '@/api'
+import type { Service } from '@/types/domain'
+import { fieldErrors, parseDecimal, serviceSchema } from '@/utils/schemas'
+import { errorMessage } from '@/utils/errors'
+import { modalClose, modalUi } from '@/utils/modal'
+
+const props = defineProps<{ service?: Service | null }>()
+const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ saved: [service: Service] }>()
+
+const form = reactive({ name: '', duration: '', price: '', isActive: true })
+const errors = ref<Record<string, string>>({})
+const serverError = ref('')
+const saving = ref(false)
+
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  const s = props.service
+  Object.assign(form, {
+    name: s?.name ?? '',
+    duration: s ? String(s.durationMinutes) : '',
+    price: s ? s.price.toFixed(2).replace('.', ',') : '',
+    isActive: s?.isActive ?? true,
+  })
+  errors.value = {}
+  serverError.value = ''
+})
+
+async function submit() {
+  const parsed = serviceSchema.safeParse({
+    name: form.name,
+    durationMinutes: form.duration === '' ? undefined : Number(form.duration),
+    price: form.price === '' ? undefined : parseDecimal(form.price),
+    isActive: form.isActive,
+  })
+  if (!parsed.success) {
+    errors.value = fieldErrors(parsed.error)
+    return
+  }
+  errors.value = {}
+  saving.value = true
+  try {
+    const saved = props.service
+      ? await api.updateService(props.service.id, parsed.data)
+      : await api.createService(parsed.data)
+    emit('saved', saved)
+    open.value = false
+  } catch (e) {
+    serverError.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+</script>

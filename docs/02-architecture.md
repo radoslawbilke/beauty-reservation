@@ -44,7 +44,7 @@ erDiagram
   services { uuid id PK text name int duration_minutes numeric price bool is_active }
   working_hours { smallint weekday PK "1=pon..7=niedz" time opens_at time closes_at }
   clients { uuid id PK text first_name text last_name text phone text email text notes }
-  health_questionnaires { uuid client_id PK_FK bool has_allergies text allergies_details bool takes_medication text medication_details bool has_chronic_disease text chronic_disease_details text pregnancy "yes|no|na" bool has_skin_issues text skin_issues_details timestamptz updated_at uuid updated_by }
+  health_questionnaires { uuid client_id PK_FK bool has_allergies text allergies_details bool takes_medication text medication_details bool has_chronic_disease text chronic_disease_details text pregnancy "yes|no|na" text pregnancy_details bool has_skin_issues text skin_issues_details text additional_info timestamptz updated_at uuid updated_by }
   appointments { uuid id PK uuid client_id FK uuid service_id FK timestamptz start_at timestamptz end_at int duration_minutes "snapshot" numeric price "snapshot" appointment_status status text cancel_reason text notes }
 ```
 Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by` i `updated_by`.

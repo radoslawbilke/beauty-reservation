@@ -20,6 +20,15 @@ export default defineConfigWithVueTs(
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
 
+  {
+    name: 'app/vue-conventions',
+    files: ['**/*.vue'],
+    rules: {
+      // konwencja projektu: najpierw template, potem script, na końcu style
+      'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
+    },
+  },
+
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
   skipFormatting,

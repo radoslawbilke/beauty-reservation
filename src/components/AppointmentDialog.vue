@@ -1,3 +1,186 @@
+<template>
+  <UModal
+    v-model:open="open"
+    :title="dialogTitle"
+    :description="statusLabel"
+    :close="modalClose"
+    :ui="modalUi('max-w-[960px]', { body: 'p-0 sm:p-0' })"
+  >
+    <template #body>
+      <div class="flex flex-wrap">
+        <form
+          class="box-border flex min-w-0 flex-[999_1_480px] flex-col gap-5 px-8 py-7"
+          novalidate
+          @submit.prevent="save"
+        >
+          <div v-if="error" role="alert" class="alert-error">{{ error }}</div>
+          <div v-if="isCancelled" class="alert-warn">
+            Anulowanej wizyty nie można edytować.
+            <span v-if="original?.cancelReason">Powód: {{ original.cancelReason }}.</span>
+          </div>
+          <div v-else-if="isPast" class="alert-warn">
+            Ta wizyta już się odbyła, dlatego jest tylko do podglądu.
+          </div>
+
+          <fieldset :disabled="readOnly" class="m-0 flex flex-col gap-5 border-0 p-0">
+            <div class="flex flex-col gap-2">
+              <label class="lbl" for="ap-client">Klient</label>
+              <div class="flex gap-2">
+                <USelectMenu
+                  id="ap-client"
+                  v-model="clientId"
+                  :items="clientItems"
+                  value-key="value"
+                  placeholder="Wyszukaj klienta…"
+                  :search-input="{ placeholder: 'Imię, nazwisko, telefon…' }"
+                  class="min-w-0 flex-1"
+                  :ui="{ base: 'min-h-12 rounded-none text-base' }"
+                />
+                <button
+                  v-if="!readOnly"
+                  type="button"
+                  class="btn btn-outline !min-h-12 flex-none"
+                  @click="clientDialog = true"
+                >
+                  + Nowy
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="flex flex-col gap-2">
+                <label class="lbl" for="ap-service">Usługa</label>
+                <select id="ap-service" v-model="serviceId" class="fld">
+                  <option v-for="s in serviceOptions" :key="s.id" :value="s.id">
+                    {{ s.name }} ({{ s.durationMinutes }} min)
+                  </option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-2">
+                <label class="lbl" for="ap-date">Data</label>
+                <input
+                  id="ap-date"
+                  v-model="date"
+                  class="fld"
+                  type="date"
+                  :min="readOnly ? undefined : todayKey"
+                  required
+                />
+              </div>
+            </div>
+
+            <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+              <legend class="lbl pb-2.5">
+                {{ readOnly ? 'Godzina rozpoczęcia' : 'Godzina rozpoczęcia · wolne terminy' }}
+              </legend>
+              <div v-if="readOnly" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                <span class="slot slot-static" aria-pressed="true">{{
+                  time.replace(/^0/, '')
+                }}</span>
+              </div>
+              <div v-else-if="slots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                <button
+                  v-for="s in slots"
+                  :key="s"
+                  type="button"
+                  class="slot"
+                  :aria-pressed="time === s"
+                  @click="time = s"
+                >
+                  {{ s.replace(/^0/, '') }}
+                </button>
+              </div>
+              <div v-else class="text-[15px] text-[#6B6C70]">
+                Brak wolnych terminów tego dnia. Wybierz inną datę.
+              </div>
+              <div v-if="!readOnly" class="text-sm leading-normal text-[#6B6C70]">
+                Pokazujemy tylko godziny, w których cała usługa ({{ duration }} min) mieści się w
+                godzinach pracy i nie koliduje z inną wizytą.
+              </div>
+            </fieldset>
+
+            <div class="flex flex-col gap-2">
+              <label class="lbl" for="ap-notes">Notatka</label>
+              <textarea id="ap-notes" v-model="notes" class="fld" rows="3"></textarea>
+            </div>
+          </fieldset>
+
+          <div class="flex flex-wrap justify-end gap-3 pt-2">
+            <button type="button" class="btn btn-outline" @click="open = false">
+              {{ readOnly ? 'Zamknij' : 'Anuluj zmiany' }}
+            </button>
+            <button v-if="!readOnly" type="submit" class="btn btn-primary" :disabled="saving">
+              Zapisz wizytę
+            </button>
+          </div>
+        </form>
+
+        <aside
+          class="box-border flex flex-[1_1_280px] flex-col gap-6 border-l border-[#E8E4E0] bg-white px-7 py-7"
+        >
+          <div class="flex flex-col gap-3">
+            <div class="section-title">Podsumowanie</div>
+            <div class="flex justify-between gap-3 text-[15px]">
+              <span class="text-[#6B6C70]">Termin</span
+              ><span class="text-right">{{ summary }}</span>
+            </div>
+            <div class="flex justify-between gap-3 text-[15px]">
+              <span class="text-[#6B6C70]">Czas trwania</span><span>{{ duration }} min</span>
+            </div>
+            <div class="flex justify-between gap-3 text-[15px]">
+              <span class="text-[#6B6C70]">Cena</span><span>{{ formatPrice(price) }}</span>
+            </div>
+            <RouterLink
+              v-if="clientId"
+              :to="{ name: 'client', params: { id: clientId } }"
+              class="text-[15px] text-[#8A6232] hover:text-[#222325]"
+              @click="open = false"
+            >
+              Otwórz kartę klienta →
+            </RouterLink>
+          </div>
+
+          <div
+            v-if="original"
+            class="flex flex-col gap-1 border-t border-[#E8E4E0] pt-4 text-[13px] text-[#6B6C70]"
+          >
+            <span
+              >Utworzona: {{ nameOf(original.createdBy) }},
+              {{ formatDateTime(original.createdAt) }}</span
+            >
+            <span
+              >Zmieniona: {{ nameOf(original.updatedBy) }},
+              {{ formatDateTime(original.updatedAt) }}</span
+            >
+          </div>
+
+          <div
+            v-if="original && !isCancelled && !isPast"
+            class="flex flex-col gap-3 border-t border-[#E8E4E0] pt-5"
+          >
+            <div class="section-title !text-[#A3401F]">Anulowanie wizyty</div>
+            <label for="ap-reason" class="text-sm">Powód (opcjonalnie)</label>
+            <input
+              id="ap-reason"
+              v-model="cancelReason"
+              class="fld"
+              placeholder="np. klientka zachorowała"
+            />
+            <button type="button" class="btn btn-danger" :disabled="saving" @click="cancelVisit">
+              Anuluj wizytę
+            </button>
+            <span class="text-[13px] leading-normal text-[#6B6C70]">
+              Termin zwolni się od razu. Anulowanej wizyty nie można edytować.
+            </span>
+          </div>
+        </aside>
+      </div>
+    </template>
+  </UModal>
+
+  <ClientFormDialog v-model:open="clientDialog" @saved="onClientCreated" />
+</template>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -201,189 +384,6 @@ const statusLabel = computed(() => {
   return isPast.value ? 'Wizyta · odbyta' : 'Wizyta · zarezerwowana'
 })
 </script>
-
-<template>
-  <UModal
-    v-model:open="open"
-    :title="dialogTitle"
-    :description="statusLabel"
-    :close="modalClose"
-    :ui="modalUi('max-w-[960px]', { body: 'p-0 sm:p-0' })"
-  >
-    <template #body>
-      <div class="flex flex-wrap">
-        <form
-          class="box-border flex min-w-0 flex-[999_1_480px] flex-col gap-5 px-8 py-7"
-          novalidate
-          @submit.prevent="save"
-        >
-          <div v-if="error" role="alert" class="alert-error">{{ error }}</div>
-          <div v-if="isCancelled" class="alert-warn">
-            Anulowanej wizyty nie można edytować.
-            <span v-if="original?.cancelReason">Powód: {{ original.cancelReason }}.</span>
-          </div>
-          <div v-else-if="isPast" class="alert-warn">
-            Ta wizyta już się odbyła, dlatego jest tylko do podglądu.
-          </div>
-
-          <fieldset :disabled="readOnly" class="m-0 flex flex-col gap-5 border-0 p-0">
-            <div class="flex flex-col gap-2">
-              <label class="lbl" for="ap-client">Klient</label>
-              <div class="flex gap-2">
-                <USelectMenu
-                  id="ap-client"
-                  v-model="clientId"
-                  :items="clientItems"
-                  value-key="value"
-                  placeholder="Wyszukaj klienta…"
-                  :search-input="{ placeholder: 'Imię, nazwisko, telefon…' }"
-                  class="min-w-0 flex-1"
-                  :ui="{ base: 'min-h-12 rounded-none text-base' }"
-                />
-                <button
-                  v-if="!readOnly"
-                  type="button"
-                  class="btn btn-outline !min-h-12 flex-none"
-                  @click="clientDialog = true"
-                >
-                  + Nowy
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div class="flex flex-col gap-2">
-                <label class="lbl" for="ap-service">Usługa</label>
-                <select id="ap-service" v-model="serviceId" class="fld">
-                  <option v-for="s in serviceOptions" :key="s.id" :value="s.id">
-                    {{ s.name }} ({{ s.durationMinutes }} min)
-                  </option>
-                </select>
-              </div>
-              <div class="flex flex-col gap-2">
-                <label class="lbl" for="ap-date">Data</label>
-                <input
-                  id="ap-date"
-                  v-model="date"
-                  class="fld"
-                  type="date"
-                  :min="readOnly ? undefined : todayKey"
-                  required
-                />
-              </div>
-            </div>
-
-            <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
-              <legend class="lbl pb-2.5">
-                {{ readOnly ? 'Godzina rozpoczęcia' : 'Godzina rozpoczęcia · wolne terminy' }}
-              </legend>
-              <div v-if="readOnly" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                <span class="slot slot-static" aria-pressed="true">{{
-                  time.replace(/^0/, '')
-                }}</span>
-              </div>
-              <div v-else-if="slots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                <button
-                  v-for="s in slots"
-                  :key="s"
-                  type="button"
-                  class="slot"
-                  :aria-pressed="time === s"
-                  @click="time = s"
-                >
-                  {{ s.replace(/^0/, '') }}
-                </button>
-              </div>
-              <div v-else class="text-[15px] text-[#6B6C70]">
-                Brak wolnych terminów tego dnia. Wybierz inną datę.
-              </div>
-              <div v-if="!readOnly" class="text-sm leading-normal text-[#6B6C70]">
-                Pokazujemy tylko godziny, w których cała usługa ({{ duration }} min) mieści się w
-                godzinach pracy i nie koliduje z inną wizytą.
-              </div>
-            </fieldset>
-
-            <div class="flex flex-col gap-2">
-              <label class="lbl" for="ap-notes">Notatka</label>
-              <textarea id="ap-notes" v-model="notes" class="fld" rows="3"></textarea>
-            </div>
-          </fieldset>
-
-          <div class="flex flex-wrap justify-end gap-3 pt-2">
-            <button type="button" class="btn btn-outline" @click="open = false">
-              {{ readOnly ? 'Zamknij' : 'Anuluj zmiany' }}
-            </button>
-            <button v-if="!readOnly" type="submit" class="btn btn-primary" :disabled="saving">
-              Zapisz wizytę
-            </button>
-          </div>
-        </form>
-
-        <aside
-          class="box-border flex flex-[1_1_280px] flex-col gap-6 border-l border-[#E8E4E0] bg-white px-7 py-7"
-        >
-          <div class="flex flex-col gap-3">
-            <div class="section-title">Podsumowanie</div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Termin</span
-              ><span class="text-right">{{ summary }}</span>
-            </div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Czas trwania</span><span>{{ duration }} min</span>
-            </div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Cena</span><span>{{ formatPrice(price) }}</span>
-            </div>
-            <RouterLink
-              v-if="clientId"
-              :to="{ name: 'client', params: { id: clientId } }"
-              class="text-[15px] text-[#8A6232] hover:text-[#222325]"
-              @click="open = false"
-            >
-              Otwórz kartę klienta →
-            </RouterLink>
-          </div>
-
-          <div
-            v-if="original"
-            class="flex flex-col gap-1 border-t border-[#E8E4E0] pt-4 text-[13px] text-[#6B6C70]"
-          >
-            <span
-              >Utworzona: {{ nameOf(original.createdBy) }},
-              {{ formatDateTime(original.createdAt) }}</span
-            >
-            <span
-              >Zmieniona: {{ nameOf(original.updatedBy) }},
-              {{ formatDateTime(original.updatedAt) }}</span
-            >
-          </div>
-
-          <div
-            v-if="original && !isCancelled && !isPast"
-            class="flex flex-col gap-3 border-t border-[#E8E4E0] pt-5"
-          >
-            <div class="section-title !text-[#A3401F]">Anulowanie wizyty</div>
-            <label for="ap-reason" class="text-sm">Powód (opcjonalnie)</label>
-            <input
-              id="ap-reason"
-              v-model="cancelReason"
-              class="fld"
-              placeholder="np. klientka zachorowała"
-            />
-            <button type="button" class="btn btn-danger" :disabled="saving" @click="cancelVisit">
-              Anuluj wizytę
-            </button>
-            <span class="text-[13px] leading-normal text-[#6B6C70]">
-              Termin zwolni się od razu. Anulowanej wizyty nie można edytować.
-            </span>
-          </div>
-        </aside>
-      </div>
-    </template>
-  </UModal>
-
-  <ClientFormDialog v-model:open="clientDialog" @saved="onClientCreated" />
-</template>
 
 <style scoped>
 .slot {

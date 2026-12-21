@@ -92,8 +92,10 @@ export function createSeed(now = new Date()): MockDb {
     hasChronicDisease: false,
     chronicDiseaseDetails: '',
     pregnancy: 'no' as const,
+    pregnancyDetails: '',
     hasSkinIssues: false,
     skinIssuesDetails: '',
+    additionalInfo: '',
   }
   const questionnaires: Questionnaire[] = clients
     .filter((c) => c.id !== 'c3' && c.id !== 'c12')
@@ -110,6 +112,8 @@ export function createSeed(now = new Date()): MockDb {
       allergiesDetails: 'Uczulenie na lateks i kwas salicylowy.',
       hasSkinIssues: true,
       skinIssuesDetails: 'Drobne zaczerwienienia na policzkach (trądzik różowaty).',
+      additionalInfo:
+        'Woli zabiegi bez intensywnych zapachów. Ostatni peeling chemiczny w październiku.',
     })
   }
 

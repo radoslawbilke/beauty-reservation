@@ -199,7 +199,13 @@ export async function saveQuestionnaire(
 ): Promise<Questionnaire> {
   await delay()
   const user = me()
-  const q: Questionnaire = { ...input, clientId, updatedAt: nowIso(), updatedBy: user.id }
+  const q: Questionnaire = {
+    ...input,
+    additionalInfo: input.additionalInfo.trim().slice(0, 2000),
+    clientId,
+    updatedAt: nowIso(),
+    updatedBy: user.id,
+  }
   db.questionnaires = [...db.questionnaires.filter((x) => x.clientId !== clientId), q]
   persist()
   return clone(q)
