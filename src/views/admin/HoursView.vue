@@ -25,7 +25,7 @@ interface Row {
 const toast = useToast()
 const rows = ref<Row[]>([])
 const saving = ref(false)
-const outside = ref<Appointment[]>([])
+const upcoming = ref<Appointment[]>([])
 const services = ref<Service[]>([])
 const clients = ref<Client[]>([])
 const saved = ref('')
@@ -39,7 +39,12 @@ onMounted(async () => {
     to: h.closesAt ?? '17:00',
   }))
   saved.value = JSON.stringify(rows.value)
-  ;[services.value, clients.value] = await Promise.all([api.listServices(), api.listClients()])
+  const now = new Date()
+  ;[services.value, clients.value, upcoming.value] = await Promise.all([
+    api.listServices(),
+    api.listClients(),
+    api.listAppointments(now, addDays(now, 365)),
+  ])
 })
 
 const invalid = computed(() =>
@@ -60,7 +65,6 @@ async function save() {
     await api.saveWorkingHours(hours)
     saved.value = JSON.stringify(rows.value)
     toast.add({ title: 'Zapisano godziny pracy', color: 'success' })
-    await checkOutside(hours)
   } catch (e) {
     toast.add({ title: errorMessage(e), color: 'error' })
   } finally {
@@ -68,21 +72,22 @@ async function save() {
   }
 }
 
-/** Zaplanowane wizyty, które po zmianie wypadają poza godzinami (nie są usuwane). */
-async function checkOutside(hours: WorkingHours[]) {
-  const now = new Date()
-  const upcoming = await api.listAppointments(now, addDays(now, 365))
-  outside.value = upcoming.filter((a) => {
+/**
+ * Umówione wizyty, które przy godzinach z formularza wypadają poza godzinami pracy.
+ * Liczone na żywo, więc widać je jeszcze przed zapisem. Zapis ich nie usuwa ani nie przesuwa.
+ */
+const outside = computed(() =>
+  upcoming.value.filter((a) => {
     if (a.status !== 'booked') return false
     const s = new Date(a.startAt)
-    const wh = hours.find((h) => h.weekday === weekday(s))
-    if (!wh?.opensAt || !wh.closesAt) return true
+    const r = rows.value.find((x) => x.weekday === weekday(s))
+    if (!r || !valid(r)) return !r?.open
     return (
-      minutesOfDay(s) < timeToMinutes(wh.opensAt) ||
-      minutesOfDay(new Date(a.endAt)) > timeToMinutes(wh.closesAt)
+      minutesOfDay(s) < timeToMinutes(r.from) ||
+      minutesOfDay(new Date(a.endAt)) > timeToMinutes(r.to)
     )
-  })
-}
+  }),
+)
 
 const dirty = computed(() => !!saved.value && JSON.stringify(rows.value) !== saved.value)
 
@@ -252,8 +257,8 @@ const describe = (a: Appointment) => {
           <li>Każdy dzień ma jeden przedział godzin. Przerw w ciągu dnia nie obsługujemy.</li>
           <li>Nowe i przenoszone wizyty muszą się w całości mieścić w godzinach pracy.</li>
           <li>
-            Zmiana godzin nie usuwa umówionych wizyt. Pokażemy listę tych, które wypadną poza nowe
-            godziny.
+            Skrócenie godzin nie odwołuje już umówionych wizyt. Jeśli jakaś przestanie się mieścić,
+            zobaczysz ją na liście obok i przeniesiesz lub odwołasz w kalendarzu.
           </li>
           <li>
             Jednorazowych dni wolnych i świąt na razie nie obsługujemy: odznaczenie „Otwarte” zamyka
@@ -265,16 +270,21 @@ const describe = (a: Appointment) => {
       <div v-if="outside.length" role="status" class="alert-warn flex flex-col gap-2">
         <strong class="font-display text-xs tracking-[2px] uppercase">
           {{ outside.length }}
-          {{ outside.length === 1 ? 'zaplanowana wizyta wypada' : 'zaplanowane wizyty wypadają' }}
-          poza nowymi godzinami
+          {{ outside.length === 1 ? 'umówiona wizyta wypada' : 'umówione wizyty wypadają' }}
+          poza tymi godzinami
         </strong>
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <li v-for="a in outside" :key="a.id">{{ describe(a) }}</li>
         </ul>
         <span>
-          Zmiana godzin ich nie usuwa.
+          {{
+            dirty
+              ? `Po zapisie ${outside.length === 1 ? 'ta wizyta zostanie' : 'te wizyty zostaną'} w kalendarzu, ale w godzinach, gdy gabinet będzie zamknięty.`
+              : `${outside.length === 1 ? 'Wizyta została' : 'Wizyty zostały'} w kalendarzu, ale w godzinach, gdy gabinet jest zamknięty.`
+          }}
           <RouterLink :to="{ name: 'calendar' }" class="text-[#8A6232]"
-            >Przenieś lub anuluj je w kalendarzu</RouterLink
+            >{{ outside.length === 1 ? 'Przenieś lub anuluj ją' : 'Przenieś lub anuluj je' }} w
+            kalendarzu</RouterLink
           >.
         </span>
       </div>
