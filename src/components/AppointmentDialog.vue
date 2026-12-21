@@ -19,6 +19,7 @@ import {
 } from '@/utils/dates'
 import { formatPrice } from '@/utils/money'
 import { ApiError, errorMessage } from '@/utils/errors'
+import { modalClose, modalUi } from '@/utils/modal'
 
 const props = defineProps<{
   appointmentId: string | null
@@ -206,18 +207,8 @@ const statusLabel = computed(() => {
     v-model:open="open"
     :title="dialogTitle"
     :description="statusLabel"
-    :close="{ color: 'neutral', variant: 'ghost' }"
-    :ui="{
-      content: 'max-w-[960px] rounded-none bg-[#F9F8F7]',
-      header: 'relative px-8 py-6 border-b border-[#E8E4E0]',
-      wrapper: 'flex flex-col-reverse gap-1',
-      title: 'm-0 text-[22px] font-medium tracking-[3px] text-[#222325]',
-      description:
-        'm-0 font-display text-[10px] font-semibold tracking-[2px] uppercase text-[#8A6232]',
-      close:
-        'top-1/2 -translate-y-1/2 end-8 size-11 justify-center rounded-none ring-1 ring-[#D6D1CA]',
-      body: 'p-0 sm:p-0',
-    }"
+    :close="modalClose"
+    :ui="modalUi('max-w-[960px]', { body: 'p-0 sm:p-0' })"
   >
     <template #body>
       <div class="flex flex-wrap">

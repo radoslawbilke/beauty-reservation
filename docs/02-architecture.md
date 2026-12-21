@@ -108,12 +108,14 @@ Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabas
 | Trasa | Rola | Zawartość |
 |---|---|---|
 | `/login` | public | formularz logowania |
-| `/` → `/calendar` | staff | siatka tydzień/dzień, klik w slot → nowa wizyta, klik w wizytę → edycja/anulowanie |
+| `/` → `/calendar` | staff | siatka tydzień/dzień, klik w wolny slot → nowa wizyta, klik w wizytę → edycja/anulowanie (wizyty odbyte i anulowane tylko podgląd), przeszłość wyszarzona |
 | `/clients` | staff | lista + wyszukiwarka |
 | `/clients/:id` | staff | dane kontaktowe, wywiad, historia wizyt |
 | `/admin/services` | admin | tabela usług + modal |
-| `/admin/hours` | admin | 7 wierszy: dzień, otwarte?, od, do |
-| `/admin/users` | admin | lista kont, dodanie pracownika, zmiana roli, dezaktywacja |
+| `/admin/hours` | admin | 7 wierszy: dzień, otwarte?, od, do + podgląd tygodnia na żywo i zasady |
+| `/admin/users` | admin | lista kont + modal nowego konta, zmiana roli, dezaktywacja |
+
+Wszystkie formularze dodawania i edycji (wizyta, klient, usługa, konto) to okna modalne o jednym wyglądzie (`src/utils/modal.ts`).
 
 **Kalendarz** to własny komponent (siatka CSS, pozycjonowanie wizyt po minutach), a nie FullCalendar. Potrzebujemy tylko widoku tygodnia i dnia z jednym zasobem, a własna siatka jest prosta, w pełni zgodna z makietą i nie wymaga nadpisywania stylów biblioteki.
 

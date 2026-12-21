@@ -4,6 +4,7 @@ import * as api from '@/api'
 import type { Client } from '@/types/domain'
 import { clientSchema, fieldErrors } from '@/utils/schemas'
 import { errorMessage } from '@/utils/errors'
+import { modalClose, modalUi } from '@/utils/modal'
 
 const props = defineProps<{ client?: Client | null }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -54,12 +55,16 @@ async function submit() {
   <UModal
     v-model:open="open"
     :title="client ? 'Edycja klienta' : 'Nowy klient'"
-    description="Imię i nazwisko oraz telefon lub e-mail są wymagane."
-    :ui="{ content: 'max-w-[560px] rounded-none' }"
+    description="Karta klienta"
+    :close="modalClose"
+    :ui="modalUi()"
   >
     <template #body>
       <form id="client-form" class="flex flex-col gap-5" novalidate @submit.prevent="submit">
         <div v-if="serverError" role="alert" class="alert-error">{{ serverError }}</div>
+        <p class="m-0 text-sm text-[#6B6C70]">
+          Imię i nazwisko oraz telefon lub e-mail są wymagane.
+        </p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
             <label class="lbl" for="cf-first">Imię</label>
