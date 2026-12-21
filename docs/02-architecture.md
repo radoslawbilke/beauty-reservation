@@ -77,7 +77,7 @@ Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by
 
 ## 3. Bezpieczeństwo
 ### RLS
-Funkcje pomocnicze `security definer`: `is_staff()` (ma **aktywny** profil) i `is_admin()` (aktywny profil z rolą admin). Sprawdzanie `is_active` w bazie sprawia, że dezaktywowany pracownik traci dostęp od razu, nawet jeśli jego JWT jest jeszcze ważny. Na wszystkich tabelach `enable row level security`, a rola `anon` nie ma żadnych polityk.
+Funkcje pomocnicze `security definer`: `is_staff()` (ma **aktywny** profil) i `is_admin()` (aktywny profil z rolą admin). Sprawdzanie `is_active` w bazie sprawia, że dezaktywowany pracownik traci dostęp od razu, nawet jeśli jego JWT jest jeszcze ważny. Na wszystkich tabelach `enable row level security`, a rola `anon` nie ma żadnych polityk. Dodatkowo roli `anon` odebrane są wszystkie uprawnienia do tabel i funkcji, więc zapytanie bez logowania kończy się błędem `42501`, a nie pustą listą. Funkcji triggerów nie da się wywołać przez API. W politykach `(select public.is_staff())` zamiast samego wywołania, żeby Postgres liczył wynik raz na zapytanie (zalecenie Supabase).
 
 | Tabela | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
