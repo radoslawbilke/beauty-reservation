@@ -33,7 +33,7 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T2.6** Admin: usługi (lista, dodawanie, edycja, wyłączanie), godziny pracy (z ostrzeżeniem o wizytach poza nowymi godzinami), konta pracowników. (US-02, US-03, US-09) **L**
 
 ## E3. Baza danych
-- [ ] **T3.1** Migracja: tabele (w tym `profiles.is_active`, `health_questionnaires.updated_by`), typy enum, checki i klucze obce (`restrict` / `cascade` wg architektury), trigger zakładający profil z `app_metadata` przy tworzeniu konta. **M**
+- [x] **T3.1** Migracja: tabele (w tym `profiles.is_active`, `health_questionnaires.updated_by`), typy enum, checki i klucze obce (`restrict` / `cascade` wg architektury), trigger zakładający profil z `app_metadata` przy tworzeniu konta. **M**
 - [ ] **T3.2** Constraint blokujący nakładanie się wizyt i trigger `appointments_before_write` (koniec wizyty, kopia ceny i czasu usługi, godziny pracy, brak przeszłości, blokada edycji anulowanej). (US-05, US-06, US-07) **L**
 - [ ] **T3.3** Funkcje `is_staff()` i `is_admin()` (uwzględniają `is_active`) oraz polityki RLS dla wszystkich tabel zgodnie z macierzą uprawnień. (US-02, US-03, US-08, US-09) **M**
 - [ ] **T3.4** Seed: `seed.sql` (usługi, godziny pracy, fikcyjni klienci z wywiadami) i `scripts/seed-demo.ts` (konta admina i pracownika przez Auth Admin API, wizyty na najbliższe dni). **M**

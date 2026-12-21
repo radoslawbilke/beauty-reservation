@@ -67,7 +67,7 @@ Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by
    - blokuje start w przeszłości (INSERT i zmiana terminu),
    - blokuje edycję wizyty `cancelled`, a powrót z `cancelled` do `booked` jest niedozwolony,
    - ustawia `updated_by = auth.uid()` i `updated_at`.
-3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at`, telefon lub e-mail u klienta.
+3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at` (albo obie godziny puste = dzień zamknięty), telefon lub e-mail u klienta, format telefonu i e-maila, limity długości tekstów. Nazwa usługi jest unikalna bez względu na wielkość liter. `updated_at` (i `updated_by` wywiadu) ustawia trigger, a nie klient. RLS jest włączone na wszystkich tabelach od pierwszej migracji, więc bez polityk baza jest zamknięta, a nie otwarta.
 4. **Usługi:** FK z `appointments` z `on delete restrict`. W UI zamiast kasowania jest „dezaktywuj”.
 5. **Klienci:** `appointments.client_id` ma `on delete restrict`, więc klienta z wizytami nie da się usunąć. `health_questionnaires.client_id` ma `on delete cascade`, więc wywiad znika razem z klientem.
 6. **Profile:** trigger na `auth.users` (`after insert`) zakłada wiersz w `profiles` z imieniem i rolą z `raw_app_meta_data`. `app_metadata` może ustawić tylko `service_role`, więc użytkownik nie nada sobie roli sam. Konto i profil powstają atomowo. Kont nie kasujemy (są podpięte pod `created_by` wizyt), tylko dezaktywujemy.
