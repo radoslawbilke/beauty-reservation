@@ -2,7 +2,7 @@
 
 Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
 
-> Status: **frontend gotowy na danych demo** (wszystkie ekrany z makiet działają w przeglądarce, logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`). Następny krok: baza danych w Supabase i podpięcie jej pod warstwę `src/api`.
+> Status: **frontend gotowy na danych demo, baza danych gotowa** (schemat, reguły rezerwacji, RLS i dane demo w lokalnym Supabase). Następny krok: podpięcie frontendu pod Supabase (warstwa `src/api`). Do tego czasu aplikacja działa na danych demo w przeglądarce, logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`.
 
 ## Demo
 - Aplikacja: _TBD (Vercel)_
@@ -45,12 +45,16 @@ _Do uzupełnienia po implementacji._ Planowany przebieg:
 ```bash
 git clone <repo-url> && cd beauty-reservation
 npm install
-npx supabase start          # lokalny Supabase w Dockerze, migracje i seed.sql
+npx supabase start          # lokalny Supabase w Dockerze
+npm run db:reset            # migracje + seed.sql + konta demo i wizyty (scripts/seed-demo.ts)
 npx supabase functions serve # Edge Function admin-users (osobny terminal)
 cp .env.example .env        # wpisz VITE_SUPABASE_URL i VITE_SUPABASE_PUBLISHABLE_KEY z wyjścia `supabase start`
-npm run seed:demo           # konta demo + wizyty
 npm run dev                 # http://localhost:5173
 ```
+
+Podgląd bazy: Supabase Studio na http://127.0.0.1:54323 (tabele, SQL, konta) albo dowolny klient Postgres pod `postgresql://postgres:postgres@127.0.0.1:54322/postgres` (lokalne dane deweloperskie).
+
+`npm run db:reset` w każdej chwili przywraca bazę do stanu demo. Wizyty demo są liczone względem bieżącego tygodnia, więc kalendarz zawsze ma dane.
 
 ### Kontrola jakości
 ```bash

@@ -14,7 +14,9 @@
     "lint:eslint": "eslint . --cache",
     "lint-fix": "oxlint . --fix && eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/",
-    "format:check": "prettier --check --experimental-cli src/"
+    "format:check": "prettier --check --experimental-cli src/",
+    "seed:demo": "node scripts/seed-demo.ts",
+    "db:reset": "supabase db reset && npm run seed:demo"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.168",

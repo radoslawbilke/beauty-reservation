@@ -42,25 +42,48 @@ create trigger profiles_updated_at
 
 -- Profil powstaje w tej samej transakcji co konto. Imię i rolę bierzemy z app_metadata,
 -- które może ustawić tylko service_role (Edge Function), więc nikt nie nada sobie roli sam.
+--
+-- Supabase Auth zapisuje konto w dwóch krokach: najpierw INSERT, potem UPDATE z app_metadata
+-- podanym przy auth.admin.createUser(). Dlatego reagujemy też na zmianę app_metadata, ale
+-- przenosimy imię lub rolę tylko wtedy, gdy zmieniła się właśnie ta wartość. Inne aktualizacje
+-- konta nie nadpiszą więc roli zmienionej później w profilu.
 create function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  meta_name text := nullif(btrim(new.raw_app_meta_data ->> 'full_name'), '');
+  meta_role text := new.raw_app_meta_data ->> 'role';
 begin
-  insert into public.profiles (id, full_name, role)
-  values (
-    new.id,
-    coalesce(nullif(btrim(new.raw_app_meta_data ->> 'full_name'), ''), new.email),
-    coalesce((new.raw_app_meta_data ->> 'role')::public.app_role, 'employee')
-  );
+  if tg_op = 'INSERT' then
+    insert into public.profiles (id, full_name, role)
+    values (
+      new.id,
+      coalesce(meta_name, new.email),
+      coalesce(meta_role::public.app_role, 'employee')
+    );
+    return new;
+  end if;
+
+  if meta_name is not null and meta_name is distinct from
+     nullif(btrim(old.raw_app_meta_data ->> 'full_name'), '') then
+    update public.profiles set full_name = meta_name where id = new.id;
+  end if;
+  if meta_role is not null and meta_role is distinct from old.raw_app_meta_data ->> 'role' then
+    update public.profiles set role = meta_role::public.app_role where id = new.id;
+  end if;
   return new;
 end;
 $$;
 
 create trigger on_auth_user_created
   after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create trigger on_auth_user_app_metadata_changed
+  after update of raw_app_meta_data on auth.users
   for each row execute function public.handle_new_user();
 
 -- ---------------------------------------------------------------- services
