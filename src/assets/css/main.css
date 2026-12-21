@@ -270,3 +270,30 @@
     color: #8a6232;
   }
 }
+
+/* Kursor: rączka na wszystkim, co da się kliknąć (Tailwind v4 domyślnie daje przyciskom zwykłą strzałkę) */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='option']:not([data-disabled]),
+  [role='menuitem']:not([data-disabled]),
+  [role='combobox']:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='date']:not(:disabled),
+  input[type='time']:not(:disabled),
+  label:has(> input[type='checkbox']:not(:disabled)),
+  label:has(> input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  fieldset:disabled * {
+    cursor: not-allowed;
+  }
+}

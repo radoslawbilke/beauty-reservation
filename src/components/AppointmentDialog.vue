@@ -50,6 +50,12 @@ const clientDialog = ref(false)
 const isEdit = computed(() => !!props.appointmentId)
 const isCancelled = computed(() => original.value?.status === 'cancelled')
 const isPast = computed(() => !!original.value && new Date(original.value.endAt) < new Date())
+// wizyty anulowane i te, które już się odbyły, są tylko do podglądu (edycja zmieniałaby historię)
+const readOnly = computed(() => isCancelled.value || isPast.value)
+const todayKey = computed(() => toDateKey(new Date()))
+const dialogTitle = computed(() =>
+  readOnly.value ? 'Szczegóły wizyty' : isEdit.value ? 'Edycja wizyty' : 'Nowa wizyta',
+)
 
 const service = computed(() => services.value.find((s) => s.id === serviceId.value))
 // przy edycji bez zmiany usługi obowiązuje czas zapisany w wizycie (kopia z chwili rezerwacji)
@@ -121,7 +127,8 @@ watch(open, async (isOpen) => {
   } else {
     clientId.value = props.preset?.clientId
     serviceId.value = serviceOptions.value[0]?.id ?? ''
-    date.value = props.preset?.date ?? toDateKey(new Date())
+    const presetDate = props.preset?.date
+    date.value = presetDate && presetDate >= todayKey.value ? presetDate : todayKey.value
     time.value = props.preset?.time ?? ''
     notes.value = ''
   }
@@ -138,6 +145,7 @@ async function save() {
   error.value = ''
   if (!clientId.value) return (error.value = 'Wybierz klienta.')
   if (!serviceId.value) return (error.value = 'Wybierz usługę.')
+  if (date.value < todayKey.value) return (error.value = 'Nie można umówić wizyty w przeszłości.')
   if (!startAt.value) return (error.value = 'Wybierz godzinę rozpoczęcia.')
   saving.value = true
   try {
@@ -196,7 +204,7 @@ const statusLabel = computed(() => {
 <template>
   <UModal
     v-model:open="open"
-    :title="isEdit ? 'Edycja wizyty' : 'Nowa wizyta'"
+    :title="dialogTitle"
     :description="statusLabel"
     :close="{ color: 'neutral', variant: 'ghost' }"
     :ui="{
@@ -223,8 +231,11 @@ const statusLabel = computed(() => {
             Anulowanej wizyty nie można edytować.
             <span v-if="original?.cancelReason">Powód: {{ original.cancelReason }}.</span>
           </div>
+          <div v-else-if="isPast" class="alert-warn">
+            Ta wizyta już się odbyła, dlatego jest tylko do podglądu.
+          </div>
 
-          <fieldset :disabled="isCancelled" class="m-0 flex flex-col gap-5 border-0 p-0">
+          <fieldset :disabled="readOnly" class="m-0 flex flex-col gap-5 border-0 p-0">
             <div class="flex flex-col gap-2">
               <label class="lbl" for="ap-client">Klient</label>
               <div class="flex gap-2">
@@ -239,6 +250,7 @@ const statusLabel = computed(() => {
                   :ui="{ base: 'min-h-12 rounded-none text-base' }"
                 />
                 <button
+                  v-if="!readOnly"
                   type="button"
                   class="btn btn-outline !min-h-12 flex-none"
                   @click="clientDialog = true"
@@ -259,13 +271,27 @@ const statusLabel = computed(() => {
               </div>
               <div class="flex flex-col gap-2">
                 <label class="lbl" for="ap-date">Data</label>
-                <input id="ap-date" v-model="date" class="fld" type="date" required />
+                <input
+                  id="ap-date"
+                  v-model="date"
+                  class="fld"
+                  type="date"
+                  :min="readOnly ? undefined : todayKey"
+                  required
+                />
               </div>
             </div>
 
             <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
-              <legend class="lbl pb-2.5">Godzina rozpoczęcia · wolne terminy</legend>
-              <div v-if="slots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <legend class="lbl pb-2.5">
+                {{ readOnly ? 'Godzina rozpoczęcia' : 'Godzina rozpoczęcia · wolne terminy' }}
+              </legend>
+              <div v-if="readOnly" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                <span class="slot slot-static" aria-pressed="true">{{
+                  time.replace(/^0/, '')
+                }}</span>
+              </div>
+              <div v-else-if="slots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 <button
                   v-for="s in slots"
                   :key="s"
@@ -280,7 +306,7 @@ const statusLabel = computed(() => {
               <div v-else class="text-[15px] text-[#6B6C70]">
                 Brak wolnych terminów tego dnia. Wybierz inną datę.
               </div>
-              <div class="text-sm leading-normal text-[#6B6C70]">
+              <div v-if="!readOnly" class="text-sm leading-normal text-[#6B6C70]">
                 Pokazujemy tylko godziny, w których cała usługa ({{ duration }} min) mieści się w
                 godzinach pracy i nie koliduje z inną wizytą.
               </div>
@@ -294,9 +320,9 @@ const statusLabel = computed(() => {
 
           <div class="flex flex-wrap justify-end gap-3 pt-2">
             <button type="button" class="btn btn-outline" @click="open = false">
-              {{ isCancelled ? 'Zamknij' : 'Anuluj zmiany' }}
+              {{ readOnly ? 'Zamknij' : 'Anuluj zmiany' }}
             </button>
-            <button v-if="!isCancelled" type="submit" class="btn btn-primary" :disabled="saving">
+            <button v-if="!readOnly" type="submit" class="btn btn-primary" :disabled="saving">
               Zapisz wizytę
             </button>
           </div>
@@ -385,6 +411,12 @@ const statusLabel = computed(() => {
   border-color: #222325;
   color: #f9f8f7;
   font-weight: 600;
+}
+.slot-static {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
 }
 .slot:disabled {
   background: #efebe6;

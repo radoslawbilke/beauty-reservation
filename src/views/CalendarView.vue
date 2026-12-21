@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as api from '@/api'
 import type { Appointment, Client, Service, WorkingHours } from '@/types/domain'
 import AppointmentDialog from '@/components/AppointmentDialog.vue'
@@ -21,6 +21,12 @@ import {
 } from '@/utils/dates'
 
 const HOUR_PX = 56
+const toast = useToast()
+
+// „teraz” odświeżane co minutę: przesuwa wyszarzenie przeszłości i linię bieżącej godziny
+const now = ref(new Date())
+const timer = setInterval(() => (now.value = new Date()), 60_000)
+onUnmounted(() => clearInterval(timer))
 
 const view = ref<'week' | 'day'>(window.innerWidth < 900 ? 'day' : 'week')
 const cursor = ref(startOfDay(new Date()))
@@ -61,6 +67,22 @@ const hourLabels = computed(() => {
 const gridHeight = computed(() => ((gridEnd.value - gridStart.value) / 60) * HOUR_PX)
 const px = (minutes: number) => (minutes / 60) * HOUR_PX
 
+/** Do której minuty (od północy) dany dzień jest już przeszłością. */
+function pastUntil(day: Date): number {
+  const today = startOfDay(now.value)
+  if (day < today) return gridEnd.value
+  if (day > today) return gridStart.value
+  return Math.min(gridEnd.value, Math.max(gridStart.value, minutesOfDay(now.value)))
+}
+
+function notBookable(reason: 'past' | 'closed') {
+  toast.add({
+    title: reason === 'past' ? 'Ten termin już minął' : 'Poza godzinami pracy gabinetu',
+    description: 'Wizytę można umówić tylko na przyszły termin w godzinach pracy.',
+    color: 'neutral',
+  })
+}
+
 function hoursFor(day: Date) {
   const wh = hours.value.find((h) => h.weekday === weekday(day))
   if (!wh?.opensAt || !wh.closesAt) return null
@@ -84,6 +106,7 @@ function eventsFor(day: Date) {
         top: px(start - gridStart.value),
         height: px(a.durationMinutes),
         short: a.durationMinutes <= 60,
+        past: new Date(a.endAt) <= now.value,
       }
     })
 }
@@ -134,11 +157,12 @@ function onColumnClick(day: Date, e: MouseEvent) {
   const wh = hoursFor(day)
   if (!wh) return
   const y = e.offsetY
-  const minutes = gridStart.value + Math.floor(((y / HOUR_PX) * 60) / 15) * 15
-  if (minutes < wh.open || minutes >= wh.close) return
-  const start = new Date(day)
-  start.setHours(0, minutes, 0, 0)
-  if (start < new Date()) return
+  let minutes = gridStart.value + Math.floor(((y / HOUR_PX) * 60) / 15) * 15
+  if (minutes < wh.open || minutes >= wh.close) return notBookable('closed')
+  // kliknięcie w bieżący kwadrans: pierwszy pełny kwadrans od teraz
+  const past = pastUntil(day)
+  if (minutes < past) minutes = Math.ceil(past / 15) * 15
+  if (minutes >= wh.close) return notBookable('past')
   openNew(day, minutes)
 }
 
@@ -259,18 +283,24 @@ const isToday = (d: Date) => sameDay(d, new Date())
         <template v-if="hoursFor(d)">
           <div
             v-if="hoursFor(d)!.open > gridStart"
-            class="hatch pointer-events-none absolute inset-x-0 top-0"
+            class="hatch absolute inset-x-0 top-0 cursor-not-allowed"
+            title="Poza godzinami pracy"
             :style="{ height: px(hoursFor(d)!.open - gridStart) + 'px' }"
+            @click="notBookable('closed')"
           ></div>
           <div
             v-if="hoursFor(d)!.close < gridEnd"
-            class="hatch pointer-events-none absolute inset-x-0 bottom-0"
+            class="hatch absolute inset-x-0 bottom-0 cursor-not-allowed"
+            title="Poza godzinami pracy"
             :style="{ top: px(hoursFor(d)!.close - gridStart) + 'px' }"
+            @click="notBookable('closed')"
           ></div>
         </template>
         <div
           v-else
-          class="hatch pointer-events-none absolute inset-0 flex items-center justify-center"
+          class="hatch absolute inset-0 flex cursor-not-allowed items-center justify-center"
+          title="Gabinet zamknięty"
+          @click="notBookable('closed')"
         >
           <span
             class="bg-white px-2.5 py-1.5 font-display text-[10px] font-semibold tracking-[2px] text-[#6B6C70] uppercase"
@@ -278,18 +308,33 @@ const isToday = (d: Date) => sameDay(d, new Date())
           >
         </div>
 
+        <div
+          v-if="pastUntil(d) > gridStart"
+          class="past absolute inset-x-0 top-0 z-[1] cursor-not-allowed"
+          title="Ten termin już minął"
+          :style="{ height: px(pastUntil(d) - gridStart) + 'px' }"
+          @click="notBookable('past')"
+        ></div>
+        <div
+          v-if="isToday(d) && pastUntil(d) > gridStart && pastUntil(d) < gridEnd"
+          class="pointer-events-none absolute inset-x-0 z-[3] h-0.5 bg-[#C59356]"
+          :style="{ top: px(pastUntil(d) - gridStart) - 1 + 'px' }"
+          aria-hidden="true"
+        ></div>
+
         <button
           v-for="ev in eventsFor(d)"
           :key="ev.a.id"
           type="button"
-          class="ev absolute right-1 left-1 box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-[#222325]"
-          :class="
+          class="ev absolute right-1 left-1 z-[2] box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-[#222325]"
+          :class="[
             ev.a.status === 'cancelled'
               ? 'bg-[#EFEBE6] text-[#8B8C90] line-through'
               : ev.short
                 ? 'bg-[#F9D5C6]'
-                : 'bg-[#EAD9C5]'
-          "
+                : 'bg-[#EAD9C5]',
+            { 'opacity-55': ev.past },
+          ]"
           :style="{ top: ev.top + 2 + 'px', height: ev.height - 4 + 'px' }"
           @click="openEdit(ev.a)"
         >
@@ -314,6 +359,9 @@ const isToday = (d: Date) => sameDay(d, new Date())
     <span class="flex items-center gap-2"
       ><span class="hatch size-3.5"></span>Poza godzinami pracy</span
     >
+    <span class="flex items-center gap-2"
+      ><span class="size-3.5 bg-[#E8E4E0]"></span>Czas, który minął</span
+    >
     <span class="flex items-center gap-2">Kliknij wolne pole, żeby umówić wizytę.</span>
   </div>
 
@@ -328,6 +376,10 @@ const isToday = (d: Date) => sameDay(d, new Date())
 <style scoped>
 .hatch {
   background: repeating-linear-gradient(135deg, #f1eeea 0 8px, #e8e4e0 8px 16px);
+}
+/* przeszłość: półprzezroczysta szarość, wizyty pod spodem dalej widać */
+.past {
+  background: rgb(232 228 224 / 0.55);
 }
 .ev:hover {
   outline: 2px solid #222325;
