@@ -436,7 +436,8 @@ async function onSaved() {
   await loadAppointments()
 }
 
-const isToday = (d: Date) => sameDay(d, new Date())
+// liczone od zegara odświeżanego co minutę, więc po północy podświetlenie przechodzi na nowy dzień
+const isToday = (d: Date) => sameDay(d, now.value)
 </script>
 
 <style scoped>

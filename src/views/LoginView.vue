@@ -78,13 +78,23 @@ const password = ref('')
 const error = ref('')
 const loading = ref(false)
 
+/**
+ * Dokąd wrócić po zalogowaniu. Tylko ścieżki wewnątrz aplikacji („/clients/…”), żeby link
+ * typu /login?redirect=https://… albo //obca-strona nie wyprowadził użytkownika poza aplikację.
+ */
+function safeRedirect(value: unknown): string {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//'))
+    return '/calendar'
+  if (value.includes('\\') || /^\/[^/]*:/.test(value)) return '/calendar'
+  return value
+}
+
 async function submit() {
   error.value = ''
   loading.value = true
   try {
     await signIn(email.value, password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/calendar'
-    router.replace(redirect)
+    router.replace(safeRedirect(route.query.redirect))
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
