@@ -54,10 +54,6 @@
           {{ loading ? 'Logowanie…' : 'Zaloguj' }}
         </button>
         <p class="m-0 text-sm text-muted">Nie masz konta? Konta zakłada administrator.</p>
-        <p class="m-0 border-t border-line pt-4 text-sm text-muted">
-          Demo: <strong>admin@demo.local</strong> lub <strong>pracownik@demo.local</strong>, hasło
-          <strong>demo1234</strong>.
-        </p>
       </form>
     </div>
   </div>
