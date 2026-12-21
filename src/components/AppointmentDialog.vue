@@ -1,10 +1,11 @@
 <template>
   <UModal
-    v-model:open="open"
+    :open="open && ready"
     :title="dialogTitle"
     :description="statusLabel"
     :close="modalClose"
     :ui="modalUi('max-w-240', { body: 'p-0 sm:p-0' })"
+    @update:open="(v: boolean) => !v && (open = false)"
   >
     <template #body>
       <div class="flex flex-wrap">
@@ -174,7 +175,12 @@
               class="fld"
               placeholder="np. klientka zachorowała"
             />
-            <button type="button" class="btn btn-danger" :disabled="saving" @click="cancelVisit">
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="saving"
+              @click="confirmCancel = true"
+            >
               Anuluj wizytę
             </button>
             <span class="text-note leading-normal text-muted">
@@ -187,6 +193,16 @@
   </UModal>
 
   <ClientFormDialog v-model:open="clientDialog" @saved="onClientCreated" />
+  <ConfirmDialog
+    v-model:open="confirmCancel"
+    title="Anulować wizytę?"
+    :message="cancelMessage"
+    confirm-label="Tak, anuluj wizytę"
+    cancel-label="Nie, wróć"
+    danger
+    :busy="saving"
+    @confirm="cancelVisit"
+  />
 </template>
 
 <script setup lang="ts">
@@ -195,6 +211,7 @@ import { RouterLink } from 'vue-router'
 import * as api from '@/api'
 import type { Appointment, Client, Profile, Service, WorkingHours } from '@/types/domain'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { computeFreeSlots } from '@/utils/slots'
 import {
   addDays,
@@ -229,6 +246,10 @@ const dayAppointments = ref<Appointment[]>([])
 // true, dopóki nie mamy godzin pracy i wizyt wybranego dnia: wtedy zamiast godzin pokazujemy szkielet
 const loadingSlots = ref(true)
 let dayRequest = 0
+// Okno pokazujemy dopiero z kompletnymi danymi. Inaczej przez chwilę byłby widoczny stan
+// poprzedniej wizyty (np. tytuł „Szczegóły wizyty” po kliknięciu „Nowa wizyta”).
+const ready = ref(false)
+let openRequest = 0
 const original = ref<Appointment | null>(null)
 
 const clientId = ref<string | undefined>()
@@ -241,6 +262,7 @@ const cancelReason = ref('')
 const error = ref('')
 const saving = ref(false)
 const clientDialog = ref(false)
+const confirmCancel = ref(false)
 
 const isEdit = computed(() => !!props.appointmentId)
 const isCancelled = computed(() => original.value?.status === 'cancelled')
@@ -308,17 +330,24 @@ async function loadDay() {
 }
 
 watch(open, async (isOpen) => {
-  if (!isOpen) return
+  const request = ++openRequest
+  if (!isOpen) {
+    ready.value = false
+    return
+  }
   loadingSlots.value = true
   error.value = ''
   cancelReason.value = ''
-  ;[services.value, hours.value, clients.value, profiles.value] = await Promise.all([
+  const [svc, wh, cl, pr, appt] = await Promise.all([
     api.listServices(),
     api.listWorkingHours(),
     api.listClients(),
     api.listProfiles(),
+    props.appointmentId ? api.getAppointment(props.appointmentId) : null,
   ])
-  original.value = props.appointmentId ? await api.getAppointment(props.appointmentId) : null
+  if (request !== openRequest) return
+  ;[services.value, hours.value, clients.value, profiles.value] = [svc, wh, cl, pr]
+  original.value = appt
   const o = original.value
   if (o) {
     clientId.value = o.clientId
@@ -335,6 +364,8 @@ watch(open, async (isOpen) => {
     notes.value = ''
   }
   await loadDay()
+  // w trakcie wczytywania okno mogło zostać zamknięte albo otwarte dla innej wizyty
+  if (request === openRequest && open.value) ready.value = true
 })
 
 // zmiana daty w otwartym oknie; ewentualne podwójne pobranie przy otwieraniu rozstrzyga dayRequest
@@ -380,6 +411,12 @@ async function save() {
   }
 }
 
+const cancelMessage = computed(() => {
+  const who = clients.value.find((c) => c.id === clientId.value)
+  const name = who ? `${who.firstName} ${who.lastName}` : 'klienta'
+  return `Wizyta: ${name}, ${summary.value}. Termin od razu się zwolni, a anulowanej wizyty nie da się już edytować ani przywrócić.`
+})
+
 async function cancelVisit() {
   if (!props.appointmentId) return
   saving.value = true
@@ -387,8 +424,10 @@ async function cancelVisit() {
     await api.cancelAppointment(props.appointmentId, cancelReason.value.trim())
     toast.add({ title: 'Wizyta anulowana, termin jest wolny', color: 'success' })
     emit('saved')
+    confirmCancel.value = false
     open.value = false
   } catch (e) {
+    confirmCancel.value = false
     error.value = errorMessage(e)
   } finally {
     saving.value = false

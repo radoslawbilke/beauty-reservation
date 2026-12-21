@@ -39,7 +39,7 @@
             type="button"
             class="btn btn-danger btn-sm self-start"
             :disabled="!canDelete || deleting"
-            @click="remove"
+            @click="confirmDelete = true"
           >
             Usuń klienta
           </button>
@@ -95,6 +95,15 @@
     </section>
 
     <ClientFormDialog v-model:open="editDialog" :client="client" @saved="client = $event" />
+    <ConfirmDialog
+      v-model:open="confirmDelete"
+      title="Usunąć klienta?"
+      :message="`Karta klienta ${client.firstName} ${client.lastName} i jego wywiad zdrowotny zostaną trwale usunięte.`"
+      confirm-label="Tak, usuń klienta"
+      danger
+      :busy="deleting"
+      @confirm="remove"
+    />
     <AppointmentDialog
       v-model:open="apptDialog"
       :appointment-id="apptId"
@@ -111,6 +120,7 @@ import * as api from '@/api'
 import type { Appointment, Client, Profile, Questionnaire, Service } from '@/types/domain'
 import { useAuth } from '@/composables/useAuth'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import AppointmentDialog from '@/components/AppointmentDialog.vue'
 import QuestionnaireSection from '@/components/QuestionnaireSection.vue'
 import { formatDate, formatSpan } from '@/utils/dates'
@@ -133,6 +143,7 @@ const editDialog = ref(false)
 const apptDialog = ref(false)
 const apptId = ref<string | null>(null)
 const deleting = ref(false)
+const confirmDelete = ref(false)
 
 async function load() {
   const [c, q, a, s, p] = await Promise.all([
@@ -171,17 +182,15 @@ function openAppointment(id: string | null) {
 }
 
 async function remove() {
-  if (
-    !client.value ||
-    !confirm(`Usunąć klienta ${client.value.firstName} ${client.value.lastName} i jego wywiad?`)
-  )
-    return
+  if (!client.value) return
   deleting.value = true
   try {
     await api.deleteClient(client.value.id)
+    confirmDelete.value = false
     toast.add({ title: 'Klient usunięty', color: 'success' })
     router.push({ name: 'clients' })
   } catch (e) {
+    confirmDelete.value = false
     toast.add({ title: errorMessage(e), color: 'error' })
   } finally {
     deleting.value = false

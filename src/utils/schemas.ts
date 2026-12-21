@@ -30,8 +30,9 @@ export const serviceSchema = z.object({
   price: z
     .number({ error: 'Podaj cenę.' })
     .min(0, 'Cena nie może być ujemna.')
+    // porównanie z tolerancją: 19.99 * 100 to w liczbach zmiennoprzecinkowych 1998.9999…
     .refine(
-      (v) => Math.round(v * 100) === v * 100,
+      (v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6,
       'Cena może mieć najwyżej 2 miejsca po przecinku.',
     ),
   isActive: z.boolean(),

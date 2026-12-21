@@ -122,6 +122,8 @@ Wszystkie formularze dodawania i edycji (wizyta, klient, usługa, konto) to okna
 ### Warstwa danych
 Widoki nie wołają Supabase bezpośrednio, tylko funkcje z `src/api` (np. `listAppointments`, `createAppointment`), które zwracają typy domenowe z `src/types/domain.ts` i rzucają `ApiError` z kodem domenowym (`slot_taken`, `outside_hours`, …). Na etapie frontendu `src/api` działa w pamięci przeglądarki i odtwarza reguły bazy, a potem dostaje implementację na supabase-js o tych samych sygnaturach. Komponenty się przy tym nie zmieniają.
 
+**Błędy:** formularze pokazują komunikat `ApiError` przy polu lub w oknie. Błędy, których ekran sam nie obsłużył (np. przy wczytywaniu danych), łapie `onErrorCaptured` w `App.vue` i pokazuje toast. Przy `forbidden` aplikacja ponownie pobiera sesję: gdy jej nie ma (wygasła, konto wyłączone), wylogowuje i przenosi do logowania, a gdy zmieniła się tylko rola, wraca do kalendarza. Odpowiedzi, które przyszły za późno (szybkie przełączanie tygodni lub dat), są pomijane.
+
 Guard w Vue Router (`router.beforeEach`): trasy z `meta.requiresAuth` bez sesji przekierowują do `/login`, a `meta.requiresAdmin` dla nie-admina do `/calendar`. Guard to tylko wygoda UX, a dostęp do danych i tak pilnuje RLS. Nawigacja zależy od roli.
 
 Makiety ekranów: https://claude.ai/artifact/N5pKFs2WNBCbJKrBGeKWPa

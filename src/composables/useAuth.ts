@@ -19,6 +19,13 @@ export function useAuth() {
     loaded = true
   }
 
+  /** Ponownie pobiera zalogowanego użytkownika, np. gdy w międzyczasie zmieniła się jego rola. */
+  async function refresh() {
+    user.value = await api.getSessionUser()
+    loaded = true
+    return user.value
+  }
+
   async function signOut() {
     await api.signOut()
     user.value = null
@@ -28,6 +35,7 @@ export function useAuth() {
     user,
     isAdmin: computed(() => user.value?.role === 'admin'),
     load,
+    refresh,
     signIn,
     signOut,
   }

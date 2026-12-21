@@ -14,6 +14,7 @@ declare module 'vue' {
     AppointmentDialog: typeof import('./src/components/AppointmentDialog.vue')['default']
     AppSidebar: typeof import('./src/components/AppSidebar.vue')['default']
     ClientFormDialog: typeof import('./src/components/ClientFormDialog.vue')['default']
+    ConfirmDialog: typeof import('./src/components/ConfirmDialog.vue')['default']
     QuestionnaireSection: typeof import('./src/components/QuestionnaireSection.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

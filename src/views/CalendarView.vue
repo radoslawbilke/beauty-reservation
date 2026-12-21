@@ -150,7 +150,7 @@
           v-for="ev in eventsFor(d)"
           :key="ev.a.id"
           type="button"
-          class="ev absolute right-1 left-1 z-2 box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-ink"
+          class="ev absolute z-2 box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-ink"
           :class="[
             ev.a.status === 'cancelled'
               ? 'bg-line-soft text-faint line-through'
@@ -159,7 +159,13 @@
                 : 'bg-beige',
             { 'opacity-55': ev.past },
           ]"
-          :style="{ top: ev.top + 2 + 'px', height: ev.height - 4 + 'px' }"
+          :style="{
+            top: ev.top + 2 + 'px',
+            height: ev.height - 4 + 'px',
+            left: ev.left,
+            width: ev.width,
+          }"
+          :aria-label="ev.label"
           @click="openEdit(ev.a)"
         >
           <div v-if="ev.height >= 48" class="text-xs text-cocoa">
@@ -205,6 +211,7 @@ import {
   addDays,
   formatRange,
   formatLongDate,
+  formatShortDay,
   formatSpan,
   formatTime,
   minutesOfDay,
@@ -246,14 +253,27 @@ const rangeLabel = computed(() =>
     : formatRange(days.value[0]!, days.value[days.value.length - 1]!),
 )
 
-// zakres godzin siatki: od najwcześniejszego otwarcia do najpóźniejszego zamknięcia
+// Zakres godzin siatki: od najwcześniejszego otwarcia do najpóźniejszego zamknięcia.
+// Rozszerzamy go o widoczne wizyty, żeby wizyta, która po zmianie godzin pracy wypadła
+// poza nie, nadal była widoczna (i dało się ją przenieść lub anulować).
+const visibleAppointments = computed(() =>
+  appointments.value.filter((a) => showCancelled.value || a.status === 'booked'),
+)
 const gridStart = computed(() => {
   const opens = hours.value.filter((h) => h.opensAt).map((h) => timeToMinutes(h.opensAt!))
-  return Math.floor((opens.length ? Math.min(...opens) : 9 * 60) / 60) * 60
+  const starts = visibleAppointments.value.map((a) => minutesOfDay(new Date(a.startAt)))
+  const earliest = Math.min(opens.length ? Math.min(...opens) : 9 * 60, ...starts)
+  return Math.floor(earliest / 60) * 60
 })
 const gridEnd = computed(() => {
   const closes = hours.value.filter((h) => h.closesAt).map((h) => timeToMinutes(h.closesAt!))
-  return Math.ceil((closes.length ? Math.max(...closes) : 18 * 60) / 60) * 60
+  const ends = visibleAppointments.value.map((a) => {
+    const end = new Date(a.endAt)
+    // wizyta kończąca się o północy kończy się na końcu siatki, a nie o 0:00
+    return sameDay(end, new Date(a.startAt)) ? minutesOfDay(end) : 24 * 60
+  })
+  const latest = Math.max(closes.length ? Math.max(...closes) : 18 * 60, ...ends)
+  return Math.min(24 * 60, Math.ceil(latest / 60) * 60)
 })
 const hourLabels = computed(() => {
   const out: string[] = []
@@ -292,20 +312,64 @@ const clientName = (id: string) => {
   return c ? `${c.firstName} ${c.lastName}` : ''
 }
 
+/**
+ * Bloki wizyt jednego dnia. Aktywne wizyty nigdy się nie nakładają (pilnuje tego baza),
+ * ale anulowana może leżeć w tym samym czasie co nowa. Takie grupy dzielimy na kolumny
+ * („tory”), aktywna wizyta zawsze po lewej.
+ */
 function eventsFor(day: Date) {
-  return appointments.value
+  const list = visibleAppointments.value
     .filter((a) => sameDay(new Date(a.startAt), day))
-    .filter((a) => showCancelled.value || a.status === 'booked')
-    .map((a) => {
-      const start = minutesOfDay(new Date(a.startAt))
-      return {
-        a,
-        top: px(start - gridStart.value),
-        height: px(a.durationMinutes),
-        short: a.durationMinutes <= 60,
-        past: new Date(a.endAt) <= now.value,
-      }
-    })
+    .sort(
+      (x, y) =>
+        x.startAt.localeCompare(y.startAt) ||
+        Number(x.status === 'cancelled') - Number(y.status === 'cancelled'),
+    )
+
+  const lane: number[] = []
+  const laneCount: number[] = []
+  let group: number[] = []
+  let groupEnd = ''
+  let laneEnds: string[] = []
+  const closeGroup = () => {
+    const n = laneEnds.length
+    for (const i of group) laneCount[i] = n
+    group = []
+    laneEnds = []
+  }
+  list.forEach((a, i) => {
+    if (group.length && a.startAt >= groupEnd) closeGroup()
+    let l = laneEnds.findIndex((end) => end <= a.startAt)
+    if (l === -1) l = laneEnds.length
+    laneEnds[l] = a.endAt
+    lane[i] = l
+    group.push(i)
+    if (a.endAt > groupEnd || group.length === 1) groupEnd = a.endAt
+  })
+  closeGroup()
+
+  return list.map((a, i) => {
+    const start = minutesOfDay(new Date(a.startAt))
+    const lanes = laneCount[i]!
+    return {
+      a,
+      top: px(start - gridStart.value),
+      height: px(a.durationMinutes),
+      left: `calc(${(lane[i]! / lanes) * 100}% + 4px)`,
+      width: `calc(${100 / lanes}% - 8px)`,
+      short: a.durationMinutes <= 60,
+      past: new Date(a.endAt) <= now.value,
+      label: [
+        formatShortDay(a.startAt),
+        formatSpan(a.startAt, a.endAt),
+        serviceName(a.serviceId),
+        clientName(a.clientId),
+        a.status === 'cancelled' ? 'anulowana' : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
+    }
+  })
 }
 
 async function loadReference() {
@@ -313,10 +377,14 @@ async function loadReference() {
   clients.value = await api.listClients()
 }
 
+let appointmentsRequest = 0
 async function loadAppointments() {
+  const request = ++appointmentsRequest
   const from = days.value[0]!
   const to = addDays(days.value[days.value.length - 1]!, 1)
-  appointments.value = await api.listAppointments(from, to)
+  const list = await api.listAppointments(from, to)
+  // przy szybkim przełączaniu tygodni starsza odpowiedź może przyjść później: pomijamy ją
+  if (request === appointmentsRequest) appointments.value = list
 }
 
 onMounted(async () => {

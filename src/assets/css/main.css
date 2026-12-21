@@ -242,6 +242,15 @@
   .btn-danger:hover:not(:disabled) {
     background: var(--color-danger-soft);
   }
+  /* przycisk potwierdzający nieodwracalną akcję */
+  .btn-danger-solid {
+    background: var(--color-danger);
+    color: white;
+    border-color: var(--color-danger);
+  }
+  .btn-danger-solid:hover:not(:disabled) {
+    background: var(--color-danger-deep);
+  }
   .btn-sm {
     min-height: 44px;
     padding: 0 14px;

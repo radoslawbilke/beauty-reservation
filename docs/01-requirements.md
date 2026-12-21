@@ -56,6 +56,7 @@ Jako pracownik edytuję (klient, usługa, termin, notatka) i anuluję wizyty.
 - AC2: Anulowanie zmienia status na `cancelled` i podaje opcjonalny powód. Rekord nie jest kasowany, a termin od razu się zwalnia.
 - AC3: Anulowanej wizyty nie da się edytować.
 - AC4: Zapisujemy, kto i kiedy utworzył lub ostatnio zmienił wizytę.
+- AC5: Anulowanie wymaga potwierdzenia w osobnym oknie, bo nie da się go cofnąć. Wizyty, które już się odbyły, są tylko do podglądu.
 
 ### US-08 Karta klienta
 Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywiadem zdrowotnym.
