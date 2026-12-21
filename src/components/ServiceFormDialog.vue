@@ -12,7 +12,7 @@
         <div class="flex flex-col gap-2">
           <label class="lbl" for="sf-name">Nazwa</label>
           <input id="sf-name" v-model="form.name" class="fld" :aria-invalid="!!errors.name" />
-          <span v-if="errors.name" class="text-sm text-[#A3401F]">{{ errors.name }}</span>
+          <span v-if="errors.name" class="text-sm text-danger">{{ errors.name }}</span>
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
@@ -25,7 +25,7 @@
               placeholder="np. 60"
               :aria-invalid="!!errors.durationMinutes"
             />
-            <span v-if="errors.durationMinutes" class="text-sm text-[#A3401F]">{{
+            <span v-if="errors.durationMinutes" class="text-sm text-danger">{{
               errors.durationMinutes
             }}</span>
           </div>
@@ -39,14 +39,14 @@
               placeholder="np. 120,00"
               :aria-invalid="!!errors.price"
             />
-            <span v-if="errors.price" class="text-sm text-[#A3401F]">{{ errors.price }}</span>
+            <span v-if="errors.price" class="text-sm text-danger">{{ errors.price }}</span>
           </div>
         </div>
-        <label v-if="service" class="flex min-h-11 items-center gap-2 text-[15px]">
-          <input v-model="form.isActive" type="checkbox" class="size-[18px] accent-[#222325]" />
+        <label v-if="service" class="flex min-h-11 items-center gap-2 text-body">
+          <input v-model="form.isActive" type="checkbox" class="size-4.5 accent-ink" />
           Aktywna (można ją wybrać przy nowej wizycie)
         </label>
-        <p class="m-0 text-[13px] leading-normal text-[#6B6C70]">
+        <p class="m-0 text-note leading-normal text-muted">
           Czas trwania to wielokrotność 15 minut (15–480). Usług użytych w wizytach nie usuwamy,
           tylko wyłączamy. Zmiana ceny nie zmienia ceny już umówionych wizyt.
         </p>

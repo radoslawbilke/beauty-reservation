@@ -13,8 +13,22 @@ export default defineConfig({
       colorMode: false, // tylko jasny motyw (styl gabinetu)
       ui: {
         colors: { primary: 'gold', neutral: 'stone' },
+        // Nuxt UI łączy klasy przez tailwind-merge. Bez tego nasze rozmiary tekstu
+        // (text-title, text-tag…) zostałyby uznane za kolory i usunięte przy text-ink.
+        // Lista musi odpowiadać --text-*, --tracking-* i --leading-* z main.css.
+        tv: {
+          twMergeConfig: {
+            extend: {
+              theme: {
+                text: ['micro', 'tag', 'caption', 'note', 'body', 'lead', 'title', 'stat', 'hero'],
+                tracking: ['caps', 'title', 'display', 'hero', 'button'],
+                leading: ['hero', 'airy'],
+              },
+            },
+          },
+        },
         button: {
-          slots: { base: 'min-h-11 font-display font-semibold uppercase tracking-[0.15em]' },
+          slots: { base: 'min-h-11 font-display font-semibold uppercase tracking-button' },
           defaultVariants: { color: 'neutral' },
         },
         // cele dotyku ≥ 44 px (tablet w recepcji)

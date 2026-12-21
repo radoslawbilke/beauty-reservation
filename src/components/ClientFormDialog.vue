@@ -9,9 +9,7 @@
     <template #body>
       <form id="client-form" class="flex flex-col gap-5" novalidate @submit.prevent="submit">
         <div v-if="serverError" role="alert" class="alert-error">{{ serverError }}</div>
-        <p class="m-0 text-sm text-[#6B6C70]">
-          Imię i nazwisko oraz telefon lub e-mail są wymagane.
-        </p>
+        <p class="m-0 text-sm text-muted">Imię i nazwisko oraz telefon lub e-mail są wymagane.</p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
             <label class="lbl" for="cf-first">Imię</label>
@@ -22,9 +20,7 @@
               :aria-invalid="!!errors.firstName"
               autocomplete="off"
             />
-            <span v-if="errors.firstName" class="text-sm text-[#A3401F]">{{
-              errors.firstName
-            }}</span>
+            <span v-if="errors.firstName" class="text-sm text-danger">{{ errors.firstName }}</span>
           </div>
           <div class="flex flex-col gap-2">
             <label class="lbl" for="cf-last">Nazwisko</label>
@@ -35,7 +31,7 @@
               :aria-invalid="!!errors.lastName"
               autocomplete="off"
             />
-            <span v-if="errors.lastName" class="text-sm text-[#A3401F]">{{ errors.lastName }}</span>
+            <span v-if="errors.lastName" class="text-sm text-danger">{{ errors.lastName }}</span>
           </div>
           <div class="flex flex-col gap-2">
             <label class="lbl" for="cf-phone">Telefon</label>
@@ -58,7 +54,7 @@
             />
           </div>
         </div>
-        <span v-if="errors.phone || errors.email" class="-mt-2 text-sm text-[#A3401F]">
+        <span v-if="errors.phone || errors.email" class="-mt-2 text-sm text-danger">
           {{ errors.phone || errors.email }}
         </span>
         <div class="flex flex-col gap-2">

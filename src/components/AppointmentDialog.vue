@@ -4,12 +4,12 @@
     :title="dialogTitle"
     :description="statusLabel"
     :close="modalClose"
-    :ui="modalUi('max-w-[960px]', { body: 'p-0 sm:p-0' })"
+    :ui="modalUi('max-w-240', { body: 'p-0 sm:p-0' })"
   >
     <template #body>
       <div class="flex flex-wrap">
         <form
-          class="box-border flex min-w-0 flex-[999_1_480px] flex-col gap-5 px-8 py-7"
+          class="box-border flex min-w-0 split-main flex-col gap-5 px-8 py-7"
           novalidate
           @submit.prevent="save"
         >
@@ -90,10 +90,10 @@
                   {{ s.replace(/^0/, '') }}
                 </button>
               </div>
-              <div v-else class="text-[15px] text-[#6B6C70]">
+              <div v-else class="text-body text-muted">
                 Brak wolnych terminów tego dnia. Wybierz inną datę.
               </div>
-              <div v-if="!readOnly" class="text-sm leading-normal text-[#6B6C70]">
+              <div v-if="!readOnly" class="text-sm leading-normal text-muted">
                 Pokazujemy tylko godziny, w których cała usługa ({{ duration }} min) mieści się w
                 godzinach pracy i nie koliduje z inną wizytą.
               </div>
@@ -116,24 +116,23 @@
         </form>
 
         <aside
-          class="box-border flex flex-[1_1_280px] flex-col gap-6 border-l border-[#E8E4E0] bg-white px-7 py-7"
+          class="box-border flex split-side flex-col gap-6 border-l border-line bg-white px-7 py-7"
         >
           <div class="flex flex-col gap-3">
             <div class="section-title">Podsumowanie</div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Termin</span
-              ><span class="text-right">{{ summary }}</span>
+            <div class="flex justify-between gap-3 text-body">
+              <span class="text-muted">Termin</span><span class="text-right">{{ summary }}</span>
             </div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Czas trwania</span><span>{{ duration }} min</span>
+            <div class="flex justify-between gap-3 text-body">
+              <span class="text-muted">Czas trwania</span><span>{{ duration }} min</span>
             </div>
-            <div class="flex justify-between gap-3 text-[15px]">
-              <span class="text-[#6B6C70]">Cena</span><span>{{ formatPrice(price) }}</span>
+            <div class="flex justify-between gap-3 text-body">
+              <span class="text-muted">Cena</span><span>{{ formatPrice(price) }}</span>
             </div>
             <RouterLink
               v-if="clientId"
               :to="{ name: 'client', params: { id: clientId } }"
-              class="text-[15px] text-[#8A6232] hover:text-[#222325]"
+              class="text-body text-gold-700 hover:text-ink"
               @click="open = false"
             >
               Otwórz kartę klienta →
@@ -142,7 +141,7 @@
 
           <div
             v-if="original"
-            class="flex flex-col gap-1 border-t border-[#E8E4E0] pt-4 text-[13px] text-[#6B6C70]"
+            class="flex flex-col gap-1 border-t border-line pt-4 text-note text-muted"
           >
             <span
               >Utworzona: {{ nameOf(original.createdBy) }},
@@ -156,9 +155,9 @@
 
           <div
             v-if="original && !isCancelled && !isPast"
-            class="flex flex-col gap-3 border-t border-[#E8E4E0] pt-5"
+            class="flex flex-col gap-3 border-t border-line pt-5"
           >
-            <div class="section-title !text-[#A3401F]">Anulowanie wizyty</div>
+            <div class="section-title !text-danger">Anulowanie wizyty</div>
             <label for="ap-reason" class="text-sm">Powód (opcjonalnie)</label>
             <input
               id="ap-reason"
@@ -169,7 +168,7 @@
             <button type="button" class="btn btn-danger" :disabled="saving" @click="cancelVisit">
               Anuluj wizytę
             </button>
-            <span class="text-[13px] leading-normal text-[#6B6C70]">
+            <span class="text-note leading-normal text-muted">
               Termin zwolni się od razu. Anulowanej wizyty nie można edytować.
             </span>
           </div>
@@ -388,19 +387,19 @@ const statusLabel = computed(() => {
 <style scoped>
 .slot {
   min-height: 44px;
-  border: 1px solid #d6d1ca;
-  background: #fff;
+  border: 1px solid var(--color-line-strong);
+  background: white;
   font-size: 15px;
-  color: #222325;
+  color: var(--color-ink);
   cursor: pointer;
 }
 .slot:hover {
-  border-color: #222325;
+  border-color: var(--color-ink);
 }
 .slot[aria-pressed='true'] {
-  background: #222325;
-  border-color: #222325;
-  color: #f9f8f7;
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-cream);
   font-weight: 600;
 }
 .slot-static {
@@ -410,8 +409,8 @@ const statusLabel = computed(() => {
   cursor: default;
 }
 .slot:disabled {
-  background: #efebe6;
-  color: #8b8c90;
+  background: var(--color-line-soft);
+  color: var(--color-faint);
   cursor: not-allowed;
 }
 </style>

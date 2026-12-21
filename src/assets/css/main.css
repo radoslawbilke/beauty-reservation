@@ -20,9 +20,61 @@
   --color-gold-900: #4f381f;
   --color-gold-950: #2f2112;
 
+  --color-gold-soft: #ddb687; /* złoty na ciemnym tle (logowanie) */
+
   /* Bloki wizyt w kalendarzu */
   --color-beige: #ead9c5;
   --color-peach: #f9d5c6;
+
+  /* Tekst: od najciemniejszego */
+  --color-ink: #222325; /* nagłówki, główny tekst, ciemne przyciski */
+  --color-ink-soft: #36373a; /* tekst akapitów */
+  --color-cocoa: #5a4a44; /* godzina na bloku wizyty */
+  --color-muted: #6b6c70; /* opisy, podpisy */
+  --color-faint: #8b8c90; /* wyłączone, anulowane */
+  --color-subtle: #a9aaae; /* placeholdery, dekoracje */
+  --color-mist: #d9d5cf; /* tekst drugorzędny na ciemnym tle */
+
+  /* Tła */
+  --color-cream: #f9f8f7; /* tło aplikacji */
+  --color-paper: #fbf9f7; /* nagłówki tabel, wyróżnione pola */
+  --color-ivory: #fbf6f0; /* złote podświetlenie (dziś w kalendarzu) */
+  --color-sand: #f2f0ed; /* hover, pola wyłączone */
+  --color-hatch: #f1eeea; /* jasny pas kreskowania „poza godzinami” */
+
+  /* Linie */
+  --color-line-soft: #efebe6; /* linie wewnątrz tabel i siatki */
+  --color-line: #e8e4e0; /* obramowania paneli */
+  --color-line-strong: #d6d1ca; /* obramowania pól formularzy */
+
+  --color-danger: #a3401f;
+  --color-danger-deep: #7a2e1a; /* tekst na czerwonawym tle */
+  --color-danger-soft: #f9e3da; /* tło błędów */
+  --color-danger-line: #e8b9a6;
+  --color-ok: #3d5a34;
+  --color-ok-soft: #e7efe4;
+  --color-muted-deep: #5c5d61; /* tekst szarego badge */
+
+  /* Rozmiary tekstu z makiet */
+  --text-micro: 9px;
+  --text-tag: 10px; /* etykiety wersalikami, badge */
+  --text-caption: 11px;
+  --text-note: 13px; /* drobne podpisy */
+  --text-body: 15px; /* tekst w tabelach i panelach */
+  --text-lead: 17px;
+  --text-title: 22px; /* tytuł okna */
+  --text-stat: 28px; /* liczby w podsumowaniach */
+  --text-hero: 44px; /* nagłówek ekranu logowania */
+
+  /* Rozstrzelenie liter */
+  --tracking-caps: 2px; /* etykiety i przyciski wersalikami */
+  --tracking-title: 3px; /* tytuły */
+  --tracking-display: 4px;
+  --tracking-hero: 6px;
+  --tracking-button: 0.15em; /* przyciski Nuxt UI */
+
+  --leading-hero: 1.15;
+  --leading-airy: 1.7;
 }
 
 :root {
@@ -54,7 +106,7 @@
 
 @layer base {
   body {
-    background-color: #f9f8f7;
+    background-color: var(--color-cream);
     font-family: var(--font-sans);
   }
 
@@ -79,6 +131,36 @@
   color: var(--color-gold-700);
 }
 
+/* ---------- Układ ----------
+   Menu i treść, kolumny paneli: elementy stoją obok siebie, a gdy się nie mieszczą,
+   zawijają się pod siebie (flex-wrap). Duży flex-grow kolumny głównej sprawia,
+   że to ona zabiera wolne miejsce, więc nie są potrzebne breakpointy. */
+
+@utility layout-sidebar {
+  flex: 1 1 220px;
+}
+@utility layout-main {
+  flex: 999 1 560px;
+}
+@utility split-main {
+  flex: 999 1 480px;
+}
+@utility split-side {
+  flex: 1 1 320px;
+}
+@utility split-half {
+  flex: 1 1 450px;
+}
+
+/* Tabela godzin pracy: dzień, otwarte, od, do */
+@utility grid-cols-hours {
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+}
+/* Podgląd tygodnia: skrót dnia + pasek godzin */
+@utility grid-cols-day-bar {
+  grid-template-columns: 48px 1fr;
+}
+
 /* ---------- Komponenty z makiet ---------- */
 
 @layer components {
@@ -88,17 +170,17 @@
     font-weight: 600;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #36373a;
+    color: var(--color-ink-soft);
   }
 
   .fld {
     width: 100%;
     min-height: 48px;
     padding: 0 14px;
-    border: 1px solid #d6d1ca;
-    background: #fff;
+    border: 1px solid var(--color-line-strong);
+    background: white;
     font-size: 16px;
-    color: #222325;
+    color: var(--color-ink);
     box-sizing: border-box;
   }
   textarea.fld {
@@ -106,15 +188,15 @@
     line-height: 1.5;
   }
   .fld:focus {
-    outline: 2px solid #c59356;
+    outline: 2px solid var(--color-gold-500);
     outline-offset: 0;
   }
   .fld:disabled {
-    background: #f2f0ed;
-    color: #8b8c90;
+    background: var(--color-sand);
+    color: var(--color-faint);
   }
   .fld[aria-invalid='true'] {
-    border-color: #a3401f;
+    border-color: var(--color-danger);
   }
 
   .btn {
@@ -131,7 +213,7 @@
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    border: 1px solid #222325;
+    border: 1px solid var(--color-ink);
     white-space: nowrap;
   }
   .btn:disabled {
@@ -139,26 +221,26 @@
     opacity: 0.45;
   }
   .btn-primary {
-    background: #222325;
-    color: #f9f8f7;
+    background: var(--color-ink);
+    color: var(--color-cream);
   }
   .btn-primary:hover:not(:disabled) {
-    background: #36373a;
+    background: var(--color-ink-soft);
   }
   .btn-outline {
-    background: #fff;
-    color: #222325;
+    background: white;
+    color: var(--color-ink);
   }
   .btn-outline:hover:not(:disabled) {
-    background: #f2f0ed;
+    background: var(--color-sand);
   }
   .btn-danger {
-    background: #fff;
-    color: #a3401f;
-    border-color: #a3401f;
+    background: white;
+    color: var(--color-danger);
+    border-color: var(--color-danger);
   }
   .btn-danger:hover:not(:disabled) {
-    background: #f9e3da;
+    background: var(--color-danger-soft);
   }
   .btn-sm {
     min-height: 44px;
@@ -170,8 +252,8 @@
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    background: #fff;
-    border: 1px solid #e8e4e0;
+    background: white;
+    border: 1px solid var(--color-line);
   }
   .tbl th {
     font-family: var(--font-display);
@@ -179,23 +261,23 @@
     font-weight: 600;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #6b6c70;
+    color: var(--color-muted);
     text-align: left;
     padding: 14px 16px;
-    border-bottom: 1px solid #e8e4e0;
-    background: #fbf9f7;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-paper);
   }
   .tbl td,
   .tbl tbody th {
     padding: 14px 16px;
-    border-bottom: 1px solid #efebe6;
+    border-bottom: 1px solid var(--color-line-soft);
     font-family: var(--font-sans);
     font-size: 15px;
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
-    color: #36373a;
-    background: #fff;
+    color: var(--color-ink-soft);
+    background: white;
   }
   .tbl tbody tr:last-child td,
   .tbl tbody tr:last-child th {
@@ -213,42 +295,42 @@
     white-space: nowrap;
   }
   .badge-ok {
-    background: #e7efe4;
-    color: #3d5a34;
+    background: var(--color-ok-soft);
+    color: var(--color-ok);
   }
   .badge-muted {
-    background: #efebe6;
-    color: #5c5d61;
+    background: var(--color-line-soft);
+    color: var(--color-muted-deep);
   }
   .badge-gold {
-    background: #f5ebdd;
-    color: #8a6232;
+    background: var(--color-gold-100);
+    color: var(--color-gold-700);
   }
   .badge-danger {
-    background: #f9e3da;
-    color: #7a2e1a;
+    background: var(--color-danger-soft);
+    color: var(--color-danger-deep);
   }
 
   .alert-error {
     padding: 12px 16px;
-    background: #f9e3da;
-    border: 1px solid #e8b9a6;
+    background: var(--color-danger-soft);
+    border: 1px solid var(--color-danger-line);
     font-size: 15px;
     line-height: 1.5;
-    color: #7a2e1a;
+    color: var(--color-danger-deep);
   }
   .alert-warn {
     padding: 16px 20px;
-    background: #fbf6f0;
-    border: 1px solid #ddbf9a;
+    background: var(--color-ivory);
+    border: 1px solid var(--color-gold-300);
     font-size: 15px;
     line-height: 1.5;
-    color: #36373a;
+    color: var(--color-ink-soft);
   }
 
   .panel {
-    background: #fff;
-    border: 1px solid #e8e4e0;
+    background: white;
+    border: 1px solid var(--color-line);
   }
 
   .page-title {
@@ -258,7 +340,7 @@
     font-size: 26px;
     letter-spacing: 4px;
     text-transform: uppercase;
-    color: #222325;
+    color: var(--color-ink);
   }
   .section-title {
     margin: 0;
@@ -267,7 +349,7 @@
     font-weight: 600;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #8a6232;
+    color: var(--color-gold-700);
   }
 }
 

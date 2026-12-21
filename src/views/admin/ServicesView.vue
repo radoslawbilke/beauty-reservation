@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Usługi</h1>
-      <div class="text-base text-[#6B6C70]">
+      <div class="text-base text-muted">
         {{ activeCount }} aktywnych z {{ services.length }}. Pracownicy widzą tę listę, ale nie mogą
         jej zmieniać.
       </div>
@@ -11,7 +11,7 @@
   </header>
 
   <div class="overflow-x-auto">
-    <table class="tbl min-w-[640px]">
+    <table class="tbl min-w-160">
       <thead>
         <tr>
           <th scope="col">Nazwa</th>
@@ -23,7 +23,7 @@
       </thead>
       <tbody>
         <tr v-for="s in services" :key="s.id">
-          <td class="font-medium !text-[#222325]">{{ s.name }}</td>
+          <td class="font-medium !text-ink">{{ s.name }}</td>
           <td>{{ s.durationMinutes }} min</td>
           <td>{{ formatPrice(s.price) }}</td>
           <td>
@@ -38,12 +38,12 @@
           </td>
         </tr>
         <tr v-if="!services.length">
-          <td colspan="5" class="!py-10 text-center text-[#6B6C70]">Brak usług.</td>
+          <td colspan="5" class="!py-10 text-center text-muted">Brak usług.</td>
         </tr>
       </tbody>
     </table>
   </div>
-  <p class="m-0 text-[13px] text-[#6B6C70]">
+  <p class="m-0 text-note text-muted">
     Usług użytych w wizytach nie usuwamy, tylko wyłączamy. Zmiana ceny nie zmienia ceny już
     umówionych wizyt.
   </p>

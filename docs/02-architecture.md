@@ -142,6 +142,7 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 
 - **Typografia:** Montserrat (nagłówki, etykiety, przyciski: wersaliki z rozstrzeleniem 2–4 px) i League Spartan (tekst). Oba fonty z Google Fonts.
 - **Komponenty:** `border-radius: 0`, przyciski główne grafitowe z jasnym tekstem, drugorzędne z obramowaniem, cele dotyku ≥ 44 px.
+- **Tokeny w kodzie:** wszystkie kolory, rozmiary tekstu (`text-body`, `text-note`, `text-title`…), rozstrzelenie liter i triki układu (`layout-main`, `split-side`, `grid-cols-hours`) mają nazwy w `src/assets/css/main.css`. W szablonach nie używamy wartości w nawiasach (`text-[#6B6C70]`, `flex-[999_1_560px]`), tylko nazw, np. `text-muted`. Szerokości bierzemy ze skali Tailwinda (`max-w-140` = 560 px). Nowe nazwy rozmiarów tekstu trzeba też dopisać do `twMergeConfig` w `vite.config.ts`, bo Nuxt UI łączy klasy przez tailwind-merge.
 
 ### Struktura
 ```

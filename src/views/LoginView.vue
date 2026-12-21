@@ -1,28 +1,28 @@
 <template>
-  <div class="flex min-h-screen flex-wrap bg-[#F9F8F7] text-[#36373A]">
+  <div class="flex min-h-screen flex-wrap bg-cream text-ink-soft">
     <div
-      class="box-border flex flex-[1_1_420px] flex-col justify-between gap-12 bg-[#222325] p-10 text-[#F9F8F7] md:p-16"
+      class="box-border flex split-half flex-col justify-between gap-12 bg-ink p-10 text-cream md:p-16"
     >
-      <div class="font-display text-xs font-medium tracking-[3px] text-[#DDB687] uppercase">
+      <div class="font-display text-xs font-medium tracking-title text-gold-soft uppercase">
         Panel gabinetu
       </div>
       <div class="flex flex-col gap-6">
-        <div class="h-px w-16 bg-[#C59356]"></div>
-        <h1 class="!m-0 !text-[44px] !leading-[1.15] !font-light !tracking-[6px] !text-[#F9F8F7]">
+        <div class="h-px w-16 bg-gold-500"></div>
+        <h1 class="!m-0 !text-hero !leading-hero !font-light !tracking-hero !text-cream">
           Beauty<br />Reservation
         </h1>
-        <p class="m-0 max-w-[360px] text-[17px] leading-[1.7] text-[#D9D5CF]">
+        <p class="m-0 max-w-90 text-lead leading-airy text-mist">
           Kalendarz wizyt, karty klientów i ustawienia gabinetu w jednym miejscu.
         </p>
       </div>
-      <div class="text-[13px] text-[#A9AAAE]">Dane w wersji demo są fikcyjne.</div>
+      <div class="text-note text-subtle">Dane w wersji demo są fikcyjne.</div>
     </div>
 
-    <div class="box-border flex flex-[1_1_480px] items-center justify-center px-8 py-16">
-      <form class="flex w-full max-w-[400px] flex-col gap-6" novalidate @submit.prevent="submit">
+    <div class="box-border flex split-half items-center justify-center px-8 py-16">
+      <form class="flex w-full max-w-100 flex-col gap-6" novalidate @submit.prevent="submit">
         <div class="flex flex-col gap-2">
-          <h2 class="!m-0 !text-2xl !font-medium !tracking-[4px]">Zaloguj się</h2>
-          <p class="m-0 text-base text-[#6B6C70]">Dostęp tylko dla pracowników gabinetu.</p>
+          <h2 class="!m-0 !text-2xl !font-medium !tracking-display">Zaloguj się</h2>
+          <p class="m-0 text-base text-muted">Dostęp tylko dla pracowników gabinetu.</p>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -50,15 +50,11 @@
 
         <div v-if="error" role="alert" class="alert-error">{{ error }}</div>
 
-        <button
-          type="submit"
-          class="btn btn-primary min-h-[52px] tracking-[3px]"
-          :disabled="loading"
-        >
+        <button type="submit" class="btn btn-primary min-h-13 tracking-title" :disabled="loading">
           {{ loading ? 'Logowanie…' : 'Zaloguj' }}
         </button>
-        <p class="m-0 text-sm text-[#6B6C70]">Nie masz konta? Konta zakłada administrator.</p>
-        <p class="m-0 border-t border-[#E8E4E0] pt-4 text-sm text-[#6B6C70]">
+        <p class="m-0 text-sm text-muted">Nie masz konta? Konta zakłada administrator.</p>
+        <p class="m-0 border-t border-line pt-4 text-sm text-muted">
           Demo: <strong>admin@demo.local</strong> lub <strong>pracownik@demo.local</strong>, hasło
           <strong>demo1234</strong>.
         </p>

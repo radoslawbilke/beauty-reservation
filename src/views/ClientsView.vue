@@ -2,12 +2,12 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Klienci</h1>
-      <div class="text-base text-[#6B6C70]">{{ clients.length }} kart klientów</div>
+      <div class="text-base text-muted">{{ clients.length }} kart klientów</div>
     </div>
     <button type="button" class="btn btn-primary" @click="dialog = true">+ Nowy klient</button>
   </header>
 
-  <div class="flex max-w-[520px] flex-col gap-2">
+  <div class="flex max-w-130 flex-col gap-2">
     <label class="lbl" for="q">Szukaj</label>
     <input
       id="q"
@@ -19,7 +19,7 @@
   </div>
 
   <div class="overflow-x-auto">
-    <table class="tbl min-w-[820px]">
+    <table class="tbl min-w-205">
       <thead>
         <tr>
           <th scope="col">Klient</th>
@@ -35,7 +35,7 @@
           <th scope="row">
             <RouterLink
               :to="{ name: 'client', params: { id: c.id } }"
-              class="font-medium text-[#222325] underline decoration-[#C59356] underline-offset-4 hover:text-[#8A6232]"
+              class="font-medium text-ink underline decoration-gold-500 underline-offset-4 hover:text-gold-700"
             >
               {{ c.firstName }} {{ c.lastName }}
             </RouterLink>
@@ -51,7 +51,7 @@
           </td>
         </tr>
         <tr v-if="!loading && !visible.length">
-          <td colspan="6" class="!py-10 text-center text-[#6B6C70]">
+          <td colspan="6" class="!py-10 text-center text-muted">
             {{
               query
                 ? 'Brak klientów pasujących do wyszukiwania.'
@@ -63,7 +63,7 @@
     </table>
   </div>
 
-  <div class="flex items-center justify-between gap-4 text-sm text-[#6B6C70]">
+  <div class="flex items-center justify-between gap-4 text-sm text-muted">
     <span>{{ rangeLabel }}</span>
     <div class="flex gap-2">
       <button

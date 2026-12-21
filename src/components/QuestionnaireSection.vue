@@ -1,5 +1,5 @@
 <template>
-  <section class="panel flex flex-[999_1_480px] flex-col gap-5 p-7">
+  <section class="panel flex split-main flex-col gap-5 p-7">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="section-title">Wywiad zdrowotny</h2>
       <span class="badge badge-danger">Dane wrażliwe · tylko dla personelu</span>
@@ -11,24 +11,24 @@
         <div
           v-for="r in rows"
           :key="r.text"
-          class="flex gap-4 border-b border-[#EFEBE6] py-3.5 last:border-b-0"
+          class="flex gap-4 border-b border-line-soft py-3.5 last:border-b-0"
         >
           <span
-            class="badge h-fit w-[92px] flex-none text-center"
+            class="badge h-fit w-23 flex-none text-center"
             :class="r.yes ? 'badge-gold' : 'badge-muted'"
           >
             {{ r.answer }}
           </span>
           <div class="flex flex-col gap-1">
-            <span class="text-[15px] text-[#222325]">{{ r.text }}</span>
-            <span v-if="r.details" class="text-[15px] whitespace-pre-line text-[#36373A]">{{
+            <span class="text-body text-ink">{{ r.text }}</span>
+            <span v-if="r.details" class="text-body whitespace-pre-line text-ink-soft">{{
               r.details
             }}</span>
           </div>
         </div>
-        <div v-if="questionnaire.additionalInfo" class="flex flex-col gap-1.5 bg-[#FBF9F7] p-4">
-          <span class="lbl !text-[10px] !text-[#6B6C70]">Inne informacje</span>
-          <span class="text-[15px] whitespace-pre-line text-[#36373A]">{{
+        <div v-if="questionnaire.additionalInfo" class="flex flex-col gap-1.5 bg-paper p-4">
+          <span class="lbl !text-tag !text-muted">Inne informacje</span>
+          <span class="text-body whitespace-pre-line text-ink-soft">{{
             questionnaire.additionalInfo
           }}</span>
         </div>
@@ -37,8 +37,8 @@
         Wywiad nie został jeszcze wypełniony. Uzupełnij go przed pierwszym zabiegiem.
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4E0] pt-4">
-        <span class="text-[13px] text-[#6B6C70]">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <span class="text-note text-muted">
           <template v-if="questionnaire">
             Zaktualizowano {{ formatDateTime(questionnaire.updatedAt)
             }}<template v-if="updatedBy"> przez {{ updatedBy }}</template>
@@ -57,17 +57,17 @@
       <fieldset
         v-for="(q, i) in EDIT_ORDER"
         :key="q.id"
-        class="m-0 flex flex-col gap-2 border-0 border-b border-[#EFEBE6] p-0 pb-4"
+        class="m-0 flex flex-col gap-2 border-0 border-b border-line-soft p-0 pb-4"
       >
-        <legend class="pb-2 text-[15px] text-[#222325]">{{ i + 1 }}. {{ q.text }}</legend>
+        <legend class="pb-2 text-body text-ink">{{ i + 1 }}. {{ q.text }}</legend>
         <div class="flex flex-wrap gap-6">
           <template v-if="q.kind === 'bool'">
             <label class="flex min-h-11 items-center gap-2">
-              <input v-model="form[q.key]" type="radio" :value="true" class="accent-[#222325]" />
+              <input v-model="form[q.key]" type="radio" :value="true" class="accent-ink" />
               Tak
             </label>
             <label class="flex min-h-11 items-center gap-2">
-              <input v-model="form[q.key]" type="radio" :value="false" class="accent-[#222325]" />
+              <input v-model="form[q.key]" type="radio" :value="false" class="accent-ink" />
               Nie
             </label>
           </template>
@@ -77,7 +77,7 @@
               :key="val"
               class="flex min-h-11 items-center gap-2"
             >
-              <input v-model="form.pregnancy" type="radio" :value="val" class="accent-[#222325]" />
+              <input v-model="form.pregnancy" type="radio" :value="val" class="accent-ink" />
               {{ label }}
             </label>
           </template>

@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Konta</h1>
-      <div class="text-base text-[#6B6C70]">
+      <div class="text-base text-muted">
         Konta pracowników i administratorów. Kont nie usuwamy, bo są podpięte pod historię wizyt,
         tylko dezaktywujemy.
       </div>
@@ -11,7 +11,7 @@
   </header>
 
   <div class="overflow-x-auto">
-    <table class="tbl min-w-[720px]">
+    <table class="tbl min-w-180">
       <thead>
         <tr>
           <th scope="col">Osoba</th>
@@ -24,9 +24,9 @@
       </thead>
       <tbody>
         <tr v-for="u in users" :key="u.id">
-          <td class="font-medium !text-[#222325]">
+          <td class="font-medium !text-ink">
             {{ u.fullName }}
-            <span v-if="u.id === me?.id" class="text-[13px] font-normal text-[#6B6C70]">(Ty)</span>
+            <span v-if="u.id === me?.id" class="text-note font-normal text-muted">(Ty)</span>
           </td>
           <td>{{ u.email }}</td>
           <td>
@@ -63,7 +63,7 @@
       </tbody>
     </table>
   </div>
-  <p class="m-0 text-[13px] text-[#6B6C70]">
+  <p class="m-0 text-note text-muted">
     Nie możesz odebrać sobie roli ani dezaktywować własnego konta, więc w systemie zawsze jest
     administrator. Dezaktywowana osoba od razu traci dostęp.
   </p>

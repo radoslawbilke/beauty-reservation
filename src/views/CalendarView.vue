@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Kalendarz</h1>
-      <div class="text-base text-[#6B6C70]">{{ rangeLabel }}</div>
+      <div class="text-base text-muted">{{ rangeLabel }}</div>
     </div>
     <button type="button" class="btn btn-primary" @click="openNew()">+ Nowa wizyta</button>
   </header>
@@ -28,15 +28,15 @@
       </button>
     </div>
     <div class="flex flex-wrap items-center gap-5">
-      <label class="flex min-h-11 items-center gap-2 text-[15px]">
-        <input v-model="showCancelled" type="checkbox" class="size-[18px] accent-[#222325]" />
+      <label class="flex min-h-11 items-center gap-2 text-body">
+        <input v-model="showCancelled" type="checkbox" class="size-4.5 accent-ink" />
         Pokaż anulowane
       </label>
       <div class="flex" role="group" aria-label="Widok">
         <button
           type="button"
           class="btn btn-sm"
-          :class="view === 'day' ? 'btn-primary' : 'btn-outline !border-[#D6D1CA]'"
+          :class="view === 'day' ? 'btn-primary' : 'btn-outline !border-line-strong'"
           :aria-pressed="view === 'day'"
           @click="view = 'day'"
         >
@@ -45,7 +45,7 @@
         <button
           type="button"
           class="btn btn-sm"
-          :class="view === 'week' ? 'btn-primary' : 'btn-outline !border-[#D6D1CA]'"
+          :class="view === 'week' ? 'btn-primary' : 'btn-outline !border-line-strong'"
           :aria-pressed="view === 'week'"
           @click="view = 'week'"
         >
@@ -55,7 +55,7 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto border border-[#E8E4E0] bg-white">
+  <div class="overflow-x-auto border border-line bg-white">
     <div
       class="grid"
       :style="{
@@ -64,25 +64,25 @@
       }"
     >
       <!-- nagłówki dni -->
-      <div class="h-14 border-b border-[#E8E4E0]"></div>
+      <div class="h-14 border-b border-line"></div>
       <div
         v-for="d in days"
         :key="'h' + toDateKey(d)"
-        class="flex h-14 flex-col items-center justify-center border-l border-[#E8E4E0]"
-        :class="isToday(d) ? 'border-b-2 !border-b-[#C59356] bg-[#FBF6F0]' : 'border-b'"
+        class="flex h-14 flex-col items-center justify-center border-l border-line"
+        :class="isToday(d) ? 'border-b-2 !border-b-gold-500 bg-ivory' : 'border-b'"
       >
         <span
-          class="font-display text-[10px] font-semibold tracking-[2px]"
-          :class="isToday(d) ? 'text-[#8A6232]' : 'text-[#6B6C70]'"
+          class="font-display text-tag font-semibold tracking-caps"
+          :class="isToday(d) ? 'text-gold-700' : 'text-muted'"
           >{{ DAY_SHORT[weekday(d) - 1] }}</span
         >
-        <span class="text-lg text-[#222325]" :class="{ 'font-semibold': isToday(d) }">{{
+        <span class="text-lg text-ink" :class="{ 'font-semibold': isToday(d) }">{{
           d.getDate()
         }}</span>
       </div>
 
       <!-- oś godzin -->
-      <div class="flex flex-col text-xs text-[#6B6C70]">
+      <div class="flex flex-col text-xs text-muted">
         <div
           v-for="h in hourLabels"
           :key="h"
@@ -97,10 +97,10 @@
       <div
         v-for="d in days"
         :key="toDateKey(d)"
-        class="relative cursor-pointer border-l border-[#E8E4E0]"
+        class="relative cursor-pointer border-l border-line"
         :style="{
           height: gridHeight + 'px',
-          background: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, #EFEBE6 ${HOUR_PX - 1}px ${HOUR_PX}px)`,
+          background: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, var(--color-line-soft) ${HOUR_PX - 1}px ${HOUR_PX}px)`,
         }"
         @click.self="onColumnClick(d, $event)"
       >
@@ -127,21 +127,21 @@
           @click="notBookable('closed')"
         >
           <span
-            class="bg-white px-2.5 py-1.5 font-display text-[10px] font-semibold tracking-[2px] text-[#6B6C70] uppercase"
+            class="bg-white px-2.5 py-1.5 font-display text-tag font-semibold tracking-caps text-muted uppercase"
             >Zamknięte</span
           >
         </div>
 
         <div
           v-if="pastUntil(d) > gridStart"
-          class="past absolute inset-x-0 top-0 z-[1] cursor-not-allowed"
+          class="past absolute inset-x-0 top-0 z-1 cursor-not-allowed"
           title="Ten termin już minął"
           :style="{ height: px(pastUntil(d) - gridStart) + 'px' }"
           @click="notBookable('past')"
         ></div>
         <div
           v-if="isToday(d) && pastUntil(d) > gridStart && pastUntil(d) < gridEnd"
-          class="pointer-events-none absolute inset-x-0 z-[3] h-0.5 bg-[#C59356]"
+          class="pointer-events-none absolute inset-x-0 z-3 h-0.5 bg-gold-500"
           :style="{ top: px(pastUntil(d) - gridStart) - 1 + 'px' }"
           aria-hidden="true"
         ></div>
@@ -150,41 +150,39 @@
           v-for="ev in eventsFor(d)"
           :key="ev.a.id"
           type="button"
-          class="ev absolute right-1 left-1 z-[2] box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-[#222325]"
+          class="ev absolute right-1 left-1 z-2 box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-ink"
           :class="[
             ev.a.status === 'cancelled'
-              ? 'bg-[#EFEBE6] text-[#8B8C90] line-through'
+              ? 'bg-line-soft text-faint line-through'
               : ev.short
-                ? 'bg-[#F9D5C6]'
-                : 'bg-[#EAD9C5]',
+                ? 'bg-peach'
+                : 'bg-beige',
             { 'opacity-55': ev.past },
           ]"
           :style="{ top: ev.top + 2 + 'px', height: ev.height - 4 + 'px' }"
           @click="openEdit(ev.a)"
         >
-          <div v-if="ev.height >= 48" class="text-xs text-[#5A4A44]">
+          <div v-if="ev.height >= 48" class="text-xs text-cocoa">
             {{ formatSpan(ev.a.startAt, ev.a.endAt) }}
           </div>
           <div class="text-sm leading-tight font-semibold">
             {{ ev.height < 48 ? `${formatTime(ev.a.startAt)} ` : ''
             }}{{ serviceName(ev.a.serviceId) }}
           </div>
-          <div v-if="ev.height >= 72" class="text-[13px]">{{ clientName(ev.a.clientId) }}</div>
+          <div v-if="ev.height >= 72" class="text-note">{{ clientName(ev.a.clientId) }}</div>
         </button>
       </div>
     </div>
   </div>
 
-  <div class="flex flex-wrap gap-5 text-sm text-[#6B6C70]">
-    <span class="flex items-center gap-2"><span class="size-3.5 bg-[#F9D5C6]"></span>Do 1 h</span>
-    <span class="flex items-center gap-2"
-      ><span class="size-3.5 bg-[#EAD9C5]"></span>Powyżej 1 h</span
-    >
+  <div class="flex flex-wrap gap-5 text-sm text-muted">
+    <span class="flex items-center gap-2"><span class="size-3.5 bg-peach"></span>Do 1 h</span>
+    <span class="flex items-center gap-2"><span class="size-3.5 bg-beige"></span>Powyżej 1 h</span>
     <span class="flex items-center gap-2"
       ><span class="hatch size-3.5"></span>Poza godzinami pracy</span
     >
     <span class="flex items-center gap-2"
-      ><span class="size-3.5 bg-[#E8E4E0]"></span>Czas, który minął</span
+      ><span class="size-3.5 bg-line"></span>Czas, który minął</span
     >
     <span class="flex items-center gap-2">Kliknij wolne pole, żeby umówić wizytę.</span>
   </div>
@@ -375,16 +373,20 @@ const isToday = (d: Date) => sameDay(d, new Date())
 
 <style scoped>
 .hatch {
-  background: repeating-linear-gradient(135deg, #f1eeea 0 8px, #e8e4e0 8px 16px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-hatch) 0 8px,
+    var(--color-line) 8px 16px
+  );
 }
 /* przeszłość: półprzezroczysta szarość, wizyty pod spodem dalej widać */
 .past {
-  background: rgb(232 228 224 / 0.55);
+  background: color-mix(in srgb, var(--color-line) 55%, transparent);
 }
 .ev:hover {
-  outline: 2px solid #222325;
+  outline: 2px solid var(--color-ink);
 }
 .ev:focus-visible {
-  outline: 2px solid #c59356;
+  outline: 2px solid var(--color-gold-500);
 }
 </style>

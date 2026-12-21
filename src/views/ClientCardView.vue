@@ -1,8 +1,5 @@
 <template>
-  <RouterLink
-    :to="{ name: 'clients' }"
-    class="self-start text-[15px] text-[#8A6232] hover:text-[#222325]"
-  >
+  <RouterLink :to="{ name: 'clients' }" class="self-start text-body text-gold-700 hover:text-ink">
     ← Klienci
   </RouterLink>
 
@@ -23,21 +20,21 @@
     </header>
 
     <div class="flex flex-wrap items-start gap-6">
-      <section class="panel flex flex-[1_1_320px] flex-col gap-4 p-7">
+      <section class="panel flex split-side flex-col gap-4 p-7">
         <h2 class="section-title">Dane kontaktowe</h2>
         <div class="flex flex-col gap-1">
-          <span class="lbl !text-[10px] !text-[#6B6C70]">Telefon</span>
-          <span class="text-base text-[#222325]">{{ client.phone || '—' }}</span>
+          <span class="lbl !text-tag !text-muted">Telefon</span>
+          <span class="text-base text-ink">{{ client.phone || '—' }}</span>
         </div>
         <div class="flex flex-col gap-1">
-          <span class="lbl !text-[10px] !text-[#6B6C70]">E-mail</span>
-          <span class="text-base break-all text-[#222325]">{{ client.email || '—' }}</span>
+          <span class="lbl !text-tag !text-muted">E-mail</span>
+          <span class="text-base break-all text-ink">{{ client.email || '—' }}</span>
         </div>
         <div class="flex flex-col gap-1">
-          <span class="lbl !text-[10px] !text-[#6B6C70]">Notatka</span>
-          <span class="text-base text-[#222325]">{{ client.notes || '—' }}</span>
+          <span class="lbl !text-tag !text-muted">Notatka</span>
+          <span class="text-base text-ink">{{ client.notes || '—' }}</span>
         </div>
-        <div class="mt-2 flex flex-col gap-2 border-t border-[#E8E4E0] pt-4">
+        <div class="mt-2 flex flex-col gap-2 border-t border-line pt-4">
           <button
             type="button"
             class="btn btn-danger btn-sm self-start"
@@ -46,7 +43,7 @@
           >
             Usuń klienta
           </button>
-          <span v-if="deleteHint" class="text-[13px] leading-normal text-[#6B6C70]">{{
+          <span v-if="deleteHint" class="text-note leading-normal text-muted">{{
             deleteHint
           }}</span>
         </div>
@@ -63,7 +60,7 @@
     <section class="flex flex-col gap-3">
       <h2 class="section-title">Historia wizyt</h2>
       <div class="overflow-x-auto">
-        <table class="tbl min-w-[640px]">
+        <table class="tbl min-w-160">
           <thead>
             <tr>
               <th scope="col">Termin</th>
@@ -77,7 +74,7 @@
               <td>
                 <button
                   type="button"
-                  class="cursor-pointer text-left text-[#8A6232] underline underline-offset-4 hover:text-[#222325]"
+                  class="cursor-pointer text-left text-gold-700 underline underline-offset-4 hover:text-ink"
                   @click="openAppointment(a.id)"
                 >
                   {{ formatDate(a.startAt) }}, {{ formatSpan(a.startAt, a.endAt) }}
@@ -90,7 +87,7 @@
               </td>
             </tr>
             <tr v-if="!appointments.length">
-              <td colspan="4" class="!py-8 text-center text-[#6B6C70]">Brak wizyt.</td>
+              <td colspan="4" class="!py-8 text-center text-muted">Brak wizyt.</td>
             </tr>
           </tbody>
         </table>

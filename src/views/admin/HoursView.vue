@@ -1,29 +1,27 @@
 <template>
   <header class="flex flex-col gap-1.5">
     <h1 class="page-title">Godziny pracy</h1>
-    <div class="text-base text-[#6B6C70]">
+    <div class="text-base text-muted">
       Jeden przedział na dzień. Wizyty można umawiać tylko w tych godzinach.
     </div>
   </header>
 
   <div class="flex flex-wrap items-start gap-6">
-    <form class="panel flex min-w-0 flex-[999_1_560px] flex-col" novalidate @submit.prevent="save">
-      <div
-        class="hidden grid-cols-[1.4fr_1fr_1fr_1fr] gap-4 border-b border-[#E8E4E0] bg-[#FBF9F7] px-6 py-3.5 sm:grid"
-      >
-        <span class="lbl !text-[10px] !text-[#6B6C70]">Dzień</span>
-        <span class="lbl !text-[10px] !text-[#6B6C70]">Otwarte</span>
-        <span class="lbl !text-[10px] !text-[#6B6C70]">Od</span>
-        <span class="lbl !text-[10px] !text-[#6B6C70]">Do</span>
+    <form class="panel flex min-w-0 layout-main flex-col" novalidate @submit.prevent="save">
+      <div class="hidden grid-cols-hours gap-4 border-b border-line bg-paper px-6 py-3.5 sm:grid">
+        <span class="lbl !text-tag !text-muted">Dzień</span>
+        <span class="lbl !text-tag !text-muted">Otwarte</span>
+        <span class="lbl !text-tag !text-muted">Od</span>
+        <span class="lbl !text-tag !text-muted">Do</span>
       </div>
       <div
         v-for="r in rows"
         :key="r.weekday"
-        class="grid grid-cols-2 items-center gap-3 border-b border-[#EFEBE6] px-6 py-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr] sm:gap-4"
+        class="grid grid-cols-2 items-center gap-3 border-b border-line-soft px-6 py-3 sm:grid-cols-hours sm:gap-4"
       >
-        <span class="text-base font-medium text-[#222325]">{{ DAY_NAMES[r.weekday - 1] }}</span>
-        <label class="flex min-h-11 items-center gap-2 text-[15px]">
-          <input v-model="r.open" type="checkbox" class="size-[18px] accent-[#222325]" />
+        <span class="text-base font-medium text-ink">{{ DAY_NAMES[r.weekday - 1] }}</span>
+        <label class="flex min-h-11 items-center gap-2 text-body">
+          <input v-model="r.open" type="checkbox" class="size-4.5 accent-ink" />
           {{ r.open ? 'Tak' : 'Nie' }}
         </label>
         <input
@@ -46,7 +44,7 @@
         />
       </div>
       <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <span class="text-sm" :class="invalid.length ? 'text-[#A3401F]' : 'text-[#6B6C70]'">
+        <span class="text-sm" :class="invalid.length ? 'text-danger' : 'text-muted'">
           <template v-if="invalid.length"
             >Godzina zamknięcia musi być późniejsza niż otwarcia.</template
           >
@@ -59,43 +57,35 @@
       </div>
     </form>
 
-    <aside class="flex flex-[1_1_340px] flex-col gap-6">
+    <aside class="flex split-side flex-col gap-6">
       <section class="panel flex flex-col gap-5 p-7">
         <div class="flex flex-col gap-1">
           <h2 class="section-title">Tydzień w skrócie</h2>
-          <p class="m-0 text-sm text-[#6B6C70]">
+          <p class="m-0 text-sm text-muted">
             Podgląd zmienia się na bieżąco, jeszcze przed zapisem.
           </p>
         </div>
 
         <div class="flex gap-6">
           <div class="flex flex-col">
-            <span class="font-display text-[28px] font-light text-[#222325]">{{
-              totals.label
-            }}</span>
-            <span class="text-[13px] text-[#6B6C70]">otwarte w tygodniu</span>
+            <span class="font-display text-stat font-light text-ink">{{ totals.label }}</span>
+            <span class="text-note text-muted">otwarte w tygodniu</span>
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-[28px] font-light text-[#222325]">{{
-              totals.days
-            }}</span>
-            <span class="text-[13px] text-[#6B6C70]">dni pracy</span>
+            <span class="font-display text-stat font-light text-ink">{{ totals.days }}</span>
+            <span class="text-note text-muted">dni pracy</span>
           </div>
         </div>
 
         <div class="flex flex-col gap-2.5" aria-label="Godziny otwarcia w tygodniu">
-          <div
-            v-for="r in rows"
-            :key="r.weekday"
-            class="grid grid-cols-[48px_1fr] items-center gap-3"
-          >
-            <span class="font-display text-[10px] font-semibold tracking-[2px] text-[#6B6C70]">{{
+          <div v-for="r in rows" :key="r.weekday" class="grid grid-cols-day-bar items-center gap-3">
+            <span class="font-display text-tag font-semibold tracking-caps text-muted">{{
               DAY_SHORT[r.weekday - 1]
             }}</span>
-            <div class="relative h-7 bg-[#F2F0ED]">
+            <div class="relative h-7 bg-sand">
               <div
                 v-if="valid(r)"
-                class="absolute inset-y-0 flex items-center justify-center overflow-hidden bg-[#EAD9C5] text-xs whitespace-nowrap text-[#222325]"
+                class="absolute inset-y-0 flex items-center justify-center overflow-hidden bg-beige text-xs whitespace-nowrap text-ink"
                 :style="{
                   left: pct(timeToMinutes(r.from)) + '%',
                   width: pct(timeToMinutes(r.to)) - pct(timeToMinutes(r.from)) + '%',
@@ -105,15 +95,15 @@
               </div>
               <div
                 v-else
-                class="hatch absolute inset-0 flex items-center justify-center font-display text-[9px] font-semibold tracking-[2px] text-[#6B6C70] uppercase"
+                class="hatch absolute inset-0 flex items-center justify-center font-display text-micro font-semibold tracking-caps text-muted uppercase"
               >
                 {{ r.open ? 'Błąd godzin' : 'Zamknięte' }}
               </div>
             </div>
           </div>
-          <div class="grid grid-cols-[48px_1fr] gap-3">
+          <div class="grid grid-cols-day-bar gap-3">
             <span></span>
-            <div class="relative h-4 text-[11px] text-[#6B6C70]">
+            <div class="relative h-4 text-caption text-muted">
               <span
                 v-for="t in scale.ticks"
                 :key="t"
@@ -128,7 +118,7 @@
 
       <section class="panel flex flex-col gap-3 p-7">
         <h2 class="section-title">Zasady</h2>
-        <ul class="m-0 flex flex-col gap-2 pl-4 text-sm leading-normal text-[#36373A]">
+        <ul class="m-0 flex flex-col gap-2 pl-4 text-sm leading-normal text-ink-soft">
           <li>Każdy dzień ma jeden przedział godzin. Przerw w ciągu dnia nie obsługujemy.</li>
           <li>Nowe i przenoszone wizyty muszą się w całości mieścić w godzinach pracy.</li>
           <li>Skrócenie godzin nie odwołuje już umówionych wizyt.</li>
@@ -140,7 +130,7 @@
       </section>
 
       <div v-if="outside.length" role="status" class="alert-warn flex flex-col gap-2">
-        <strong class="font-display text-xs tracking-[2px] uppercase">
+        <strong class="font-display text-xs tracking-caps uppercase">
           {{ outside.length }}
           {{ outside.length === 1 ? 'umówiona wizyta wypada' : 'umówione wizyty wypadają' }}
           poza tymi godzinami
@@ -154,7 +144,7 @@
               ? `Po zapisie ${outside.length === 1 ? 'ta wizyta zostanie' : 'te wizyty zostaną'} w kalendarzu, ale w godzinach, gdy gabinet będzie zamknięty.`
               : `${outside.length === 1 ? 'Wizyta została' : 'Wizyty zostały'} w kalendarzu, ale w godzinach, gdy gabinet jest zamknięty.`
           }}
-          <RouterLink :to="{ name: 'calendar' }" class="text-[#8A6232]"
+          <RouterLink :to="{ name: 'calendar' }" class="text-gold-700"
             >{{ outside.length === 1 ? 'Przenieś lub anuluj ją' : 'Przenieś lub anuluj je' }} w
             kalendarzu</RouterLink
           >.
@@ -291,6 +281,10 @@ const describe = (a: Appointment) => {
 
 <style scoped>
 .hatch {
-  background: repeating-linear-gradient(135deg, #f1eeea 0 6px, #e8e4e0 6px 12px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-hatch) 0 6px,
+    var(--color-line) 6px 12px
+  );
 }
 </style>

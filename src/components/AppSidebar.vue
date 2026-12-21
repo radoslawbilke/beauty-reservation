@@ -1,11 +1,11 @@
 <template>
   <nav
     aria-label="Menu główne"
-    class="box-border flex max-w-full flex-[1_1_220px] flex-col gap-8 border-r border-[#E8E4E0] bg-white px-6 py-8 lg:max-w-[260px]"
+    class="box-border flex max-w-full layout-sidebar flex-col gap-8 border-r border-line bg-white px-6 py-8 lg:max-w-65"
   >
     <RouterLink
       to="/calendar"
-      class="font-display text-base leading-snug font-light tracking-[3px] text-[#222325] uppercase no-underline"
+      class="font-display text-base leading-snug font-light tracking-title text-ink uppercase no-underline"
     >
       Beauty<br />Reservation
     </RouterLink>
@@ -18,7 +18,7 @@
     </div>
 
     <div v-if="isAdmin" class="flex flex-col gap-1">
-      <div class="section-title px-4 pb-2 !text-[10px]">Administracja</div>
+      <div class="section-title px-4 pb-2 !text-tag">Administracja</div>
       <RouterLink to="/admin/services" :class="linkClass" :active-class="activeClass"
         >Usługi</RouterLink
       >
@@ -30,12 +30,12 @@
       >
     </div>
 
-    <div class="mt-auto flex flex-col gap-1 border-t border-[#E8E4E0] pt-6">
-      <div class="text-[15px] font-medium text-[#222325]">{{ user?.fullName }}</div>
-      <div class="text-[13px] text-[#6B6C70]">{{ isAdmin ? 'Administrator' : 'Pracownik' }}</div>
+    <div class="mt-auto flex flex-col gap-1 border-t border-line pt-6">
+      <div class="text-body font-medium text-ink">{{ user?.fullName }}</div>
+      <div class="text-note text-muted">{{ isAdmin ? 'Administrator' : 'Pracownik' }}</div>
       <button
         type="button"
-        class="mt-2 min-h-11 cursor-pointer self-start text-left text-sm text-[#8A6232] underline hover:text-[#222325]"
+        class="mt-2 min-h-11 cursor-pointer self-start text-left text-sm text-gold-700 underline hover:text-ink"
         @click="logout"
       >
         Wyloguj
@@ -57,6 +57,6 @@ async function logout() {
 }
 
 const linkClass =
-  'block px-4 py-3 font-display text-xs font-medium uppercase tracking-[2px] text-[#36373A] no-underline hover:bg-[#F2F0ED]'
-const activeClass = '!bg-[#222325] !text-[#F9F8F7] font-semibold'
+  'block px-4 py-3 font-display text-xs font-medium uppercase tracking-caps text-ink-soft no-underline hover:bg-sand'
+const activeClass = '!bg-ink !text-cream font-semibold'
 </script>

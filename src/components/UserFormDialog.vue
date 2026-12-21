@@ -17,7 +17,7 @@
             class="fld"
             :aria-invalid="!!errors.fullName"
           />
-          <span v-if="errors.fullName" class="text-sm text-[#A3401F]">{{ errors.fullName }}</span>
+          <span v-if="errors.fullName" class="text-sm text-danger">{{ errors.fullName }}</span>
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
@@ -30,7 +30,7 @@
               autocomplete="off"
               :aria-invalid="!!errors.email"
             />
-            <span v-if="errors.email" class="text-sm text-[#A3401F]">{{ errors.email }}</span>
+            <span v-if="errors.email" class="text-sm text-danger">{{ errors.email }}</span>
           </div>
           <div class="flex flex-col gap-2">
             <label class="lbl" for="uf-role">Rola</label>
@@ -51,9 +51,9 @@
             placeholder="min. 8 znaków"
             :aria-invalid="!!errors.password"
           />
-          <span v-if="errors.password" class="text-sm text-[#A3401F]">{{ errors.password }}</span>
+          <span v-if="errors.password" class="text-sm text-danger">{{ errors.password }}</span>
         </div>
-        <p class="m-0 text-[13px] leading-normal text-[#6B6C70]">
+        <p class="m-0 text-note leading-normal text-muted">
           Wysyłki e-maili nie ma: przekaż pracownikowi login i hasło tymczasowe osobiście.
         </p>
       </form>
