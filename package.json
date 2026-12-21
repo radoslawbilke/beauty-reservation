@@ -17,6 +17,7 @@
     "format:check": "prettier --check --experimental-cli src/"
   },
   "dependencies": {
+    "@iconify-json/lucide": "^1.2.168",
     "@nuxt/ui": "^4.13.3",
     "@supabase/supabase-js": "^2.121.0",
     "tailwindcss": "^4.3.5",

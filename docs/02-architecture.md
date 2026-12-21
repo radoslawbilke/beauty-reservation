@@ -12,7 +12,7 @@ flowchart LR
   EF --> PG
   V[Vercel<br/>hosting statyczny] -. serwuje pliki .-> B
 ```
-- **Frontend:** Vue 3 + Vite, TypeScript, Vue Router, Nuxt UI (Tailwind, wersja dla Vue/Vite), FullCalendar (`@fullcalendar/vue3`, timeGrid), Zod, `@supabase/supabase-js`. Aplikacja to SPA budowane do plików statycznych.
+- **Frontend:** Vue 3 + Vite, TypeScript, Vue Router, Nuxt UI (Tailwind, wersja dla Vue/Vite), Zod, `@supabase/supabase-js`. Aplikacja to SPA budowane do plików statycznych.
 - **Backend:** Supabase:
   - **Postgres 15+ i PostgREST.** PostgREST wystawia REST API na podstawie schematu bazy, a uprawnienia (RLS) i reguły biznesowe (constrainty, triggery) egzekwuje Postgres. To jest nasz backend dla całego CRUD-a.
   - **Auth** (e-mail + hasło, rejestracja publiczna wyłączona).
@@ -44,7 +44,7 @@ erDiagram
   services { uuid id PK text name int duration_minutes numeric price bool is_active }
   working_hours { smallint weekday PK "1=pon..7=niedz" time opens_at time closes_at }
   clients { uuid id PK text first_name text last_name text phone text email text notes }
-  health_questionnaires { uuid client_id PK_FK bool has_allergies text allergies_details bool takes_medication text medication_details bool has_chronic_disease text chronic_disease_details text pregnancy "yes|no|na" bool has_skin_issues text skin_issues_details timestamptz updated_at }
+  health_questionnaires { uuid client_id PK_FK bool has_allergies text allergies_details bool takes_medication text medication_details bool has_chronic_disease text chronic_disease_details text pregnancy "yes|no|na" bool has_skin_issues text skin_issues_details timestamptz updated_at uuid updated_by }
   appointments { uuid id PK uuid client_id FK uuid service_id FK timestamptz start_at timestamptz end_at int duration_minutes "snapshot" numeric price "snapshot" appointment_status status text cancel_reason text notes }
 ```
 Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by` i `updated_by`.
@@ -78,7 +78,7 @@ Funkcje pomocnicze `security definer`: `is_staff()` (ma **aktywny** profil) i `i
 
 | Tabela | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
-| profiles | własny lub admin | ✗ (trigger) | ✗ (Edge Function) | ✗ |
+| profiles | staff (imię i rola, np. „kto utworzył wizytę”) | ✗ (trigger) | ✗ (Edge Function) | ✗ |
 | services | staff | admin | admin | admin |
 | working_hours | staff | admin | admin | admin |
 | clients | staff | staff | staff | admin |
@@ -108,12 +108,17 @@ Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabas
 | Trasa | Rola | Zawartość |
 |---|---|---|
 | `/login` | public | formularz logowania |
-| `/` → `/calendar` | staff | FullCalendar tydzień/dzień, klik w slot → nowa wizyta, klik w wizytę → edycja/anulowanie |
+| `/` → `/calendar` | staff | siatka tydzień/dzień, klik w slot → nowa wizyta, klik w wizytę → edycja/anulowanie |
 | `/clients` | staff | lista + wyszukiwarka |
 | `/clients/:id` | staff | dane kontaktowe, wywiad, historia wizyt |
 | `/admin/services` | admin | tabela usług + modal |
 | `/admin/hours` | admin | 7 wierszy: dzień, otwarte?, od, do |
 | `/admin/users` | admin | lista kont, dodanie pracownika, zmiana roli, dezaktywacja |
+
+**Kalendarz** to własny komponent (siatka CSS, pozycjonowanie wizyt po minutach), a nie FullCalendar. Potrzebujemy tylko widoku tygodnia i dnia z jednym zasobem, a własna siatka jest prosta, w pełni zgodna z makietą i nie wymaga nadpisywania stylów biblioteki.
+
+### Warstwa danych
+Widoki nie wołają Supabase bezpośrednio, tylko funkcje z `src/api` (np. `listAppointments`, `createAppointment`), które zwracają typy domenowe z `src/types/domain.ts` i rzucają `ApiError` z kodem domenowym (`slot_taken`, `outside_hours`, …). Na etapie frontendu `src/api` działa w pamięci przeglądarki i odtwarza reguły bazy, a potem dostaje implementację na supabase-js o tych samych sygnaturach. Komponenty się przy tym nie zmieniają.
 
 Guard w Vue Router (`router.beforeEach`): trasy z `meta.requiresAuth` bez sesji przekierowują do `/login`, a `meta.requiresAdmin` dla nie-admina do `/calendar`. Guard to tylko wygoda UX, a dostęp do danych i tak pilnuje RLS. Nawigacja zależy od roli.
 
@@ -141,9 +146,12 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 src/
   views/ components/ composables/ layouts/
   router/index.ts         # trasy + guardy (auth, admin)
+  api/                    # warstwa danych: mock w pamięci → supabase-js
   lib/supabase.ts         # klient supabase-js (klucz publishable)
   utils/slots.ts          # czysta funkcja: wolne sloty
   utils/schemas.ts        # Zod: walidacja formularzy
+  utils/errors.ts         # ApiError i polskie komunikaty błędów
+  types/domain.ts         # model domenowy frontu
   types/database.ts       # typy generowane: supabase gen types
 supabase/
   migrations/  seed.sql

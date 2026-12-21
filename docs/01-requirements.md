@@ -86,7 +86,7 @@ Jako administrator zakładam konta pracowników, zmieniam ich role i dezaktywuj�
 | Godziny pracy | CRUD | odczyt | ✗ |
 | Klienci + wywiad | CRUD | odczyt, dodanie, edycja | ✗ |
 | Wizyty | odczyt, dodanie, edycja, anulowanie | odczyt, dodanie, edycja, anulowanie | ✗ |
-| Profile / role | odczyt wszystkich | odczyt własnego | ✗ |
+| Profile / role | odczyt wszystkich | odczyt (imię i rola, np. przy wizycie) | ✗ |
 | Konta pracowników | zakładanie, zmiana roli, (de)aktywacja (przez Edge Function) | ✗ | ✗ |
 
 ## 5. Wymagania niefunkcjonalne

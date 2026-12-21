@@ -2,7 +2,7 @@
 
 Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
 
-> Status: **faza projektowa zakończona**. Wymagania, architektura i backlog są zatwierdzone, implementacja startuje.
+> Status: **frontend gotowy na danych demo** (wszystkie ekrany z makiet działają w przeglądarce, logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`). Następny krok: baza danych w Supabase i podpięcie jej pod warstwę `src/api`.
 
 ## Demo
 - Aplikacja: _TBD (Vercel)_
@@ -20,7 +20,7 @@ Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjn
 - Karty klientów i wywiad są dostępne tylko dla zalogowanych pracowników, co wymusza Row Level Security w Postgresie.
 
 ## Stack
-Vue 3 · Vite · TypeScript · Vue Router · Nuxt UI · FullCalendar · Supabase (Postgres, Auth, RLS, Edge Functions) · Vercel
+Vue 3 · Vite · TypeScript · Vue Router · Nuxt UI · Zod · Supabase (Postgres, Auth, RLS, Edge Functions) · Vercel
 
 **Architektura w skrócie:** front to statyczne SPA. CRUD idzie przez API Supabase (PostgREST), a reguły biznesowe i uprawnienia pilnuje Postgres (RLS, constrainty, triggery). Operacje wymagające klucza `service_role` (konta pracowników) obsługuje Edge Function. Szczegóły i uzasadnienie: [docs/02-architecture.md](docs/02-architecture.md).
 
