@@ -37,7 +37,7 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T3.2** Constraint blokujący nakładanie się wizyt i trigger `appointments_before_write` (koniec wizyty, kopia ceny i czasu usługi, godziny pracy, brak przeszłości, blokada edycji anulowanej). (US-05, US-06, US-07) **L**
 - [x] **T3.3** Funkcje `is_staff()` i `is_admin()` (uwzględniają `is_active`) oraz polityki RLS dla wszystkich tabel zgodnie z macierzą uprawnień. (US-02, US-03, US-08, US-09) **M**
 - [x] **T3.4** Seed: `seed.sql` (usługi, godziny pracy, fikcyjni klienci z wywiadami) i `scripts/seed-demo.ts` (konta admina i pracownika przez Auth Admin API, wizyty na najbliższe dni). **M**
-- [ ] **T3.5** Generowanie typów TS z bazy (`supabase gen types`) jako skrypt npm. **S**
+- [x] **T3.5** Generowanie typów TS z bazy (`supabase gen types`) jako skrypt npm. **S**
 
 ## E4. Podpięcie Supabase
 - [ ] **T4.1** Logowanie i sesja przez Supabase Auth (`useAuth()` na `onAuthStateChange`), profil z `profiles`. (US-01) **M**

@@ -160,7 +160,7 @@ src/
   utils/schemas.ts        # Zod: walidacja formularzy
   utils/errors.ts         # ApiError i polskie komunikaty błędów
   types/domain.ts         # model domenowy frontu
-  types/database.ts       # typy generowane: supabase gen types
+  types/database.ts       # typy generowane z bazy: npm run db:types (po każdej migracji)
 supabase/
   migrations/  seed.sql
   functions/admin-users/  # Edge Function (Deno)
