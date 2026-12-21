@@ -256,10 +256,7 @@ const describe = (a: Appointment) => {
         <ul class="m-0 flex flex-col gap-2 pl-4 text-sm leading-normal text-[#36373A]">
           <li>Każdy dzień ma jeden przedział godzin. Przerw w ciągu dnia nie obsługujemy.</li>
           <li>Nowe i przenoszone wizyty muszą się w całości mieścić w godzinach pracy.</li>
-          <li>
-            Skrócenie godzin nie odwołuje już umówionych wizyt. Jeśli jakaś przestanie się mieścić,
-            zobaczysz ją na liście obok i przeniesiesz lub odwołasz w kalendarzu.
-          </li>
+          <li>Skrócenie godzin nie odwołuje już umówionych wizyt.</li>
           <li>
             Jednorazowych dni wolnych i świąt na razie nie obsługujemy: odznaczenie „Otwarte” zamyka
             dany dzień w każdym tygodniu.
