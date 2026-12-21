@@ -78,6 +78,14 @@
                   time.replace(/^0/, '')
                 }}</span>
               </div>
+              <div
+                v-else-if="loadingSlots"
+                class="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                role="status"
+                aria-label="Ładowanie wolnych terminów"
+              >
+                <span v-for="n in 12" :key="n" class="slot-skeleton"></span>
+              </div>
               <div v-else-if="slots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 <button
                   v-for="s in slots"
@@ -217,6 +225,9 @@ const hours = ref<WorkingHours[]>([])
 const clients = ref<Client[]>([])
 const profiles = ref<Profile[]>([])
 const dayAppointments = ref<Appointment[]>([])
+// true, dopóki nie mamy godzin pracy i wizyt wybranego dnia: wtedy zamiast godzin pokazujemy szkielet
+const loadingSlots = ref(true)
+let dayRequest = 0
 const original = ref<Appointment | null>(null)
 
 const clientId = ref<string | undefined>()
@@ -285,12 +296,19 @@ const summary = computed(() => {
 const nameOf = (id: string | null) => profiles.value.find((p) => p.id === id)?.fullName ?? '—'
 
 async function loadDay() {
+  const request = ++dayRequest
+  loadingSlots.value = true
   const day = fromDateKey(date.value)
-  dayAppointments.value = await api.listAppointments(day, addDays(day, 1))
+  const list = await api.listAppointments(day, addDays(day, 1))
+  // przy szybkiej zmianie daty starsza odpowiedź może przyjść później, wtedy ją pomijamy
+  if (request !== dayRequest) return
+  dayAppointments.value = list
+  loadingSlots.value = false
 }
 
 watch(open, async (isOpen) => {
   if (!isOpen) return
+  loadingSlots.value = true
   error.value = ''
   cancelReason.value = ''
   ;[services.value, hours.value, clients.value, profiles.value] = await Promise.all([
@@ -318,9 +336,13 @@ watch(open, async (isOpen) => {
   await loadDay()
 })
 
-watch(date, loadDay)
+// zmiana daty w otwartym oknie; ewentualne podwójne pobranie przy otwieraniu rozstrzyga dayRequest
+watch(date, () => {
+  if (open.value) loadDay()
+})
 // po zmianie daty lub usługi wybrana godzina może przestać być wolna
 watch(slots, (list) => {
+  if (loadingSlots.value) return
   if (time.value && !list.includes(time.value)) time.value = ''
 })
 
@@ -392,6 +414,21 @@ const statusLabel = computed(() => {
   font-size: 15px;
   color: var(--color-ink);
   cursor: pointer;
+}
+.slot-skeleton {
+  min-height: 44px;
+  background: var(--color-sand);
+  animation: slot-pulse 1.2s ease-in-out infinite;
+}
+@keyframes slot-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-skeleton {
+    animation: none;
+  }
 }
 .slot:hover {
   border-color: var(--color-ink);
