@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppointmentDialog: typeof import('./src/components/AppointmentDialog.vue')['default']
+    AppSidebar: typeof import('./src/components/AppSidebar.vue')['default']
     ClientFormDialog: typeof import('./src/components/ClientFormDialog.vue')['default']
     QuestionnaireSection: typeof import('./src/components/QuestionnaireSection.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
