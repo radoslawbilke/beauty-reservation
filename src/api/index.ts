@@ -1,6 +1,11 @@
-// Warstwa danych. Na razie implementacja w pamięci (mock) z tymi samymi regułami, które później
-// wymusi baza (constraint, trigger, RLS). Widoki korzystają tylko z tych funkcji, więc podmiana
-// na Supabase nie zmieni komponentów.
+// Warstwa danych: jedyne miejsce, które rozmawia z Supabase. Widoki wołają tylko te funkcje
+// i dostają typy domenowe (camelCase) albo ApiError z kodem domenowym.
+//
+// Reguły biznesowe pilnuje baza (constraint, trigger appointments_before_write, RLS), więc tu
+// nie ma walidacji terminów ani uprawnień: jest tylko mapowanie danych i błędów.
+import { supabase } from '@/lib/supabase'
+import type { PostgrestError } from '@supabase/supabase-js'
+import type { Tables, TablesInsert } from '@/types/database'
 import type {
   Appointment,
   AppointmentInput,
@@ -13,112 +18,192 @@ import type {
   Role,
   Service,
   ServiceInput,
+  StaffAccount,
   WorkingHours,
 } from '@/types/domain'
-import { addMinutes, minutesOfDay, timeToMinutes, weekday } from '@/utils/dates'
 import { ApiError } from '@/utils/errors'
-import { createSeed, DEMO_PASSWORD, type MockDb } from './mockData'
+import { fromAuth, fromFunction, fromPostgrest } from './errors'
 
-const STORAGE_KEY = 'beauty-reservation:mock-db:v1'
-const SESSION_KEY = 'beauty-reservation:session'
+// ---------- mapowanie wierszy z bazy (snake_case) na typy domenowe ----------
 
-function load(): MockDb {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  if (raw) {
-    try {
-      return JSON.parse(raw) as MockDb
-    } catch {
-      /* uszkodzone dane: zaczynamy od nowa */
-    }
-  }
-  return createSeed()
+const toProfile = (r: Tables<'profiles'>): Profile => ({
+  id: r.id,
+  fullName: r.full_name,
+  role: r.role,
+  isActive: r.is_active,
+})
+
+const toService = (r: Tables<'services'>): Service => ({
+  id: r.id,
+  name: r.name,
+  durationMinutes: r.duration_minutes,
+  price: Number(r.price),
+  isActive: r.is_active,
+})
+
+// Postgres zwraca czas jako „09:00:00”, front używa „09:00”
+const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null)
+const toWorkingHours = (r: Tables<'working_hours'>): WorkingHours => ({
+  weekday: r.weekday,
+  opensAt: hhmm(r.opens_at),
+  closesAt: hhmm(r.closes_at),
+})
+
+const toClient = (r: Tables<'clients'>): Client => ({
+  id: r.id,
+  firstName: r.first_name,
+  lastName: r.last_name,
+  phone: r.phone,
+  email: r.email,
+  notes: r.notes,
+  createdAt: r.created_at,
+})
+const fromClientInput = (c: ClientInput) => ({
+  first_name: c.firstName,
+  last_name: c.lastName,
+  phone: c.phone,
+  email: c.email,
+  notes: c.notes,
+})
+
+const toQuestionnaire = (r: Tables<'health_questionnaires'>): Questionnaire => ({
+  clientId: r.client_id,
+  hasAllergies: r.has_allergies,
+  allergiesDetails: r.allergies_details,
+  takesMedication: r.takes_medication,
+  medicationDetails: r.medication_details,
+  hasChronicDisease: r.has_chronic_disease,
+  chronicDiseaseDetails: r.chronic_disease_details,
+  pregnancy: r.pregnancy,
+  pregnancyDetails: r.pregnancy_details,
+  hasSkinIssues: r.has_skin_issues,
+  skinIssuesDetails: r.skin_issues_details,
+  additionalInfo: r.additional_info,
+  updatedAt: r.updated_at,
+  updatedBy: r.updated_by,
+})
+
+const toAppointment = (r: Tables<'appointments'>): Appointment => ({
+  id: r.id,
+  clientId: r.client_id,
+  serviceId: r.service_id,
+  startAt: r.start_at,
+  endAt: r.end_at,
+  durationMinutes: r.duration_minutes,
+  price: Number(r.price),
+  status: r.status,
+  cancelReason: r.cancel_reason,
+  notes: r.notes,
+  createdAt: r.created_at,
+  createdBy: r.created_by,
+  updatedAt: r.updated_at,
+  updatedBy: r.updated_by,
+})
+
+/** Wynik zapytania albo ApiError. */
+function unwrap<T>(res: { data: T | null; error: PostgrestError | null }): T {
+  if (res.error) throw fromPostgrest(res.error)
+  return res.data as T
 }
 
-const db: MockDb = load()
-const persist = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
-persist()
-
-const clone = <T>(v: T): T => structuredClone(v)
-const delay = () => new Promise((r) => setTimeout(r, 120))
-const uid = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`
-const nowIso = () => new Date().toISOString()
+/**
+ * UPDATE/DELETE, którego RLS nie przepuściło, nie zwraca błędu, tylko zmienia 0 wierszy.
+ * Traktujemy to jako brak uprawnień (albo rekord, który w międzyczasie zniknął).
+ */
+function oneRow<T>(rows: T[]): T {
+  const row = rows[0]
+  if (!row) throw new ApiError('forbidden')
+  return row
+}
 
 // ---------- sesja ----------
 
-let sessionUserId: string | null = sessionStorage.getItem(SESSION_KEY)
-
-function me(): Profile {
-  const p = db.profiles.find((x) => x.id === sessionUserId && x.isActive)
-  if (!p) throw new ApiError('forbidden')
-  return p
-}
-function requireAdmin(): Profile {
-  const p = me()
-  if (p.role !== 'admin') throw new ApiError('forbidden')
-  return p
-}
-
 export async function getSessionUser(): Promise<Profile | null> {
-  const p = db.profiles.find((x) => x.id === sessionUserId && x.isActive)
-  return p ? clone(p) : null
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user.id
+  if (!userId) return null
+  // profil nieaktywnego konta jest niewidoczny (RLS: is_staff() sprawdza is_active)
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle()
+  if (!profile?.is_active) {
+    await supabase.auth.signOut()
+    return null
+  }
+  return toProfile(profile)
 }
 
 export async function signIn(email: string, password: string): Promise<Profile> {
-  await delay()
-  const p = db.profiles.find((x) => x.email.toLowerCase() === email.trim().toLowerCase())
-  // ten sam komunikat dla złego e-maila, hasła i konta nieaktywnego (nie zdradzamy, czy konto istnieje)
-  if (!p || !p.isActive || password !== DEMO_PASSWORD) throw new ApiError('invalid_credentials')
-  p.lastSignInAt = nowIso()
-  persist()
-  sessionUserId = p.id
-  sessionStorage.setItem(SESSION_KEY, p.id)
-  return clone(p)
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) throw fromAuth(error)
+  const profile = await getSessionUser()
+  if (!profile) throw new ApiError('invalid_credentials')
+  return profile
 }
 
 export async function signOut(): Promise<void> {
-  sessionUserId = null
-  sessionStorage.removeItem(SESSION_KEY)
+  await supabase.auth.signOut()
+}
+
+/**
+ * Sesja skończyła się poza aplikacją: wylogowanie w innej karcie albo nieudane odświeżenie
+ * tokenu (np. konto zablokowane). Zwraca funkcję wypisującą.
+ */
+export function onSignedOut(callback: () => void): () => void {
+  // bez await i zapytań w środku: supabase-js trzyma tu blokadę sesji
+  const { data } = supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') callback()
+  })
+  return () => data.subscription.unsubscribe()
 }
 
 // ---------- usługi ----------
 
 export async function listServices(): Promise<Service[]> {
-  me()
-  return clone([...db.services].sort((a, b) => a.name.localeCompare(b.name, 'pl')))
+  const rows = unwrap(await supabase.from('services').select('*'))
+  return rows.map(toService).sort((a, b) => a.name.localeCompare(b.name, 'pl'))
 }
 
+const fromServiceInput = (s: ServiceInput) => ({
+  name: s.name,
+  duration_minutes: s.durationMinutes,
+  price: s.price,
+  is_active: s.isActive,
+})
+
 export async function createService(input: ServiceInput): Promise<Service> {
-  await delay()
-  requireAdmin()
-  const s: Service = { id: uid('s'), ...input }
-  db.services.push(s)
-  persist()
-  return clone(s)
+  const rows = unwrap(await supabase.from('services').insert(fromServiceInput(input)).select())
+  return toService(oneRow(rows))
 }
 
 export async function updateService(id: string, input: ServiceInput): Promise<Service> {
-  await delay()
-  requireAdmin()
-  const s = db.services.find((x) => x.id === id)
-  if (!s) throw new ApiError('unknown')
-  Object.assign(s, input)
-  persist()
-  return clone(s)
+  const rows = unwrap(
+    await supabase.from('services').update(fromServiceInput(input)).eq('id', id).select(),
+  )
+  return toService(oneRow(rows))
 }
 
 // ---------- godziny pracy ----------
 
 export async function listWorkingHours(): Promise<WorkingHours[]> {
-  me()
-  return clone([...db.hours].sort((a, b) => a.weekday - b.weekday))
+  const rows = unwrap(await supabase.from('working_hours').select('*').order('weekday'))
+  return rows.map(toWorkingHours)
 }
 
 export async function saveWorkingHours(hours: WorkingHours[]): Promise<WorkingHours[]> {
-  await delay()
-  requireAdmin()
-  db.hours = clone(hours)
-  persist()
-  return listWorkingHours()
+  const rows = unwrap(
+    await supabase
+      .from('working_hours')
+      .upsert(
+        hours.map((h) => ({ weekday: h.weekday, opens_at: h.opensAt, closes_at: h.closesAt })),
+        { onConflict: 'weekday' },
+      )
+      .select(),
+  )
+  if (rows.length !== hours.length) throw new ApiError('forbidden')
+  return rows.map(toWorkingHours).sort((a, b) => a.weekday - b.weekday)
 }
 
 // ---------- klienci ----------
@@ -130,20 +215,24 @@ export interface ClientListItem extends Client {
 }
 
 export async function listClients(): Promise<ClientListItem[]> {
-  await delay()
-  me()
+  // jedno zapytanie: klienci + terminy ich wizyt + czy mają wywiad (osadzanie relacji w PostgREST)
+  const rows = unwrap(
+    await supabase
+      .from('clients')
+      .select('*, appointments(start_at, status), health_questionnaires(client_id)'),
+  )
   const now = Date.now()
-  return db.clients
-    .map((c) => {
-      const visits = db.appointments
-        .filter((a) => a.clientId === c.id && a.status === 'booked')
-        .map((a) => a.startAt)
+  return rows
+    .map(({ appointments, health_questionnaires, ...c }) => {
+      const visits = appointments
+        .filter((a) => a.status === 'booked')
+        .map((a) => a.start_at)
         .sort()
       return {
-        ...clone(c),
+        ...toClient(c),
         lastVisit: visits.filter((v) => new Date(v).getTime() < now).at(-1) ?? null,
         nextVisit: visits.find((v) => new Date(v).getTime() >= now) ?? null,
-        hasQuestionnaire: db.questionnaires.some((q) => q.clientId === c.id),
+        hasQuestionnaire: !!health_questionnaires,
       }
     })
     .sort((a, b) =>
@@ -152,235 +241,171 @@ export async function listClients(): Promise<ClientListItem[]> {
 }
 
 export async function getClient(id: string): Promise<Client | null> {
-  me()
-  const c = db.clients.find((x) => x.id === id)
-  return c ? clone(c) : null
+  const row = unwrap(await supabase.from('clients').select('*').eq('id', id).maybeSingle())
+  return row ? toClient(row) : null
 }
 
 export async function createClient(input: ClientInput): Promise<Client> {
-  await delay()
-  me()
-  const c: Client = { id: uid('c'), ...input, createdAt: nowIso() }
-  db.clients.push(c)
-  persist()
-  return clone(c)
+  const rows = unwrap(await supabase.from('clients').insert(fromClientInput(input)).select())
+  return toClient(oneRow(rows))
 }
 
 export async function updateClient(id: string, input: ClientInput): Promise<Client> {
-  await delay()
-  me()
-  const c = db.clients.find((x) => x.id === id)
-  if (!c) throw new ApiError('unknown')
-  Object.assign(c, input)
-  persist()
-  return clone(c)
+  const rows = unwrap(
+    await supabase.from('clients').update(fromClientInput(input)).eq('id', id).select(),
+  )
+  return toClient(oneRow(rows))
 }
 
+/** Tylko admin (RLS) i tylko klient bez wizyt (FK restrict → client_has_appointments). */
 export async function deleteClient(id: string): Promise<void> {
-  await delay()
-  requireAdmin()
-  // on delete restrict na appointments.client_id
-  if (db.appointments.some((a) => a.clientId === id)) throw new ApiError('client_has_appointments')
-  db.clients = db.clients.filter((c) => c.id !== id)
-  // on delete cascade na health_questionnaires
-  db.questionnaires = db.questionnaires.filter((q) => q.clientId !== id)
-  persist()
+  const rows = unwrap(await supabase.from('clients').delete().eq('id', id).select('id'))
+  oneRow(rows)
 }
+
+// ---------- wywiad ----------
 
 export async function getQuestionnaire(clientId: string): Promise<Questionnaire | null> {
-  me()
-  const q = db.questionnaires.find((x) => x.clientId === clientId)
-  return q ? clone(q) : null
+  const row = unwrap(
+    await supabase
+      .from('health_questionnaires')
+      .select('*')
+      .eq('client_id', clientId)
+      .maybeSingle(),
+  )
+  return row ? toQuestionnaire(row) : null
 }
 
 export async function saveQuestionnaire(
   clientId: string,
-  input: QuestionnaireInput,
+  q: QuestionnaireInput,
 ): Promise<Questionnaire> {
-  await delay()
-  const user = me()
-  const q: Questionnaire = {
-    ...input,
-    additionalInfo: input.additionalInfo.trim().slice(0, 2000),
-    clientId,
-    updatedAt: nowIso(),
-    updatedBy: user.id,
-  }
-  db.questionnaires = [...db.questionnaires.filter((x) => x.clientId !== clientId), q]
-  persist()
-  return clone(q)
+  // updated_at i updated_by ustawia trigger na podstawie sesji
+  const rows = unwrap(
+    await supabase
+      .from('health_questionnaires')
+      .upsert(
+        {
+          client_id: clientId,
+          has_allergies: q.hasAllergies,
+          allergies_details: q.allergiesDetails,
+          takes_medication: q.takesMedication,
+          medication_details: q.medicationDetails,
+          has_chronic_disease: q.hasChronicDisease,
+          chronic_disease_details: q.chronicDiseaseDetails,
+          pregnancy: q.pregnancy,
+          pregnancy_details: q.pregnancyDetails,
+          has_skin_issues: q.hasSkinIssues,
+          skin_issues_details: q.skinIssuesDetails,
+          additional_info: q.additionalInfo.trim(),
+        },
+        { onConflict: 'client_id' },
+      )
+      .select(),
+  )
+  return toQuestionnaire(oneRow(rows))
 }
 
 // ---------- wizyty ----------
 
+/** Wizyty, które choć częściowo przypadają na zakres [from, to). */
 export async function listAppointments(from: Date, to: Date): Promise<Appointment[]> {
-  await delay()
-  me()
-  return clone(
-    db.appointments
-      .filter((a) => new Date(a.startAt) < to && new Date(a.endAt) > from)
-      .sort((a, b) => a.startAt.localeCompare(b.startAt)),
+  const rows = unwrap(
+    await supabase
+      .from('appointments')
+      .select('*')
+      .lt('start_at', to.toISOString())
+      .gt('end_at', from.toISOString())
+      .order('start_at'),
   )
+  return rows.map(toAppointment)
 }
 
 export async function listClientAppointments(clientId: string): Promise<Appointment[]> {
-  me()
-  return clone(
-    db.appointments
-      .filter((a) => a.clientId === clientId)
-      .sort((a, b) => b.startAt.localeCompare(a.startAt)),
+  const rows = unwrap(
+    await supabase
+      .from('appointments')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('start_at', { ascending: false }),
   )
+  return rows.map(toAppointment)
 }
 
 export async function getAppointment(id: string): Promise<Appointment | null> {
-  me()
-  const a = db.appointments.find((x) => x.id === id)
-  return a ? clone(a) : null
+  const row = unwrap(await supabase.from('appointments').select('*').eq('id', id).maybeSingle())
+  return row ? toAppointment(row) : null
 }
 
-/** Odpowiednik triggera appointments_before_write + exclusion constraint. */
-function validateBooking(start: Date, durationMinutes: number, ignoreId?: string): Date {
-  const end = addMinutes(start, durationMinutes)
-  if (start.getTime() < Date.now()) throw new ApiError('in_past')
-  const wh = db.hours.find((h) => h.weekday === weekday(start))
-  if (
-    !wh?.opensAt ||
-    !wh.closesAt ||
-    end.toDateString() !== start.toDateString() ||
-    minutesOfDay(start) < timeToMinutes(wh.opensAt) ||
-    minutesOfDay(end) > timeToMinutes(wh.closesAt)
-  ) {
-    throw new ApiError('outside_hours')
-  }
-  const clash = db.appointments.some(
-    (a) =>
-      a.id !== ignoreId &&
-      a.status === 'booked' &&
-      start < new Date(a.endAt) &&
-      end > new Date(a.startAt),
-  )
-  if (clash) throw new ApiError('slot_taken')
-  return end
-}
+/**
+ * Koniec, czas trwania i cenę liczy trigger appointments_before_write z usługi, więc ich nie
+ * wysyłamy. Typ wygenerowany z bazy wymaga ich, bo kolumny są NOT NULL bez wartości domyślnej.
+ */
+type AppointmentWrite = Omit<TablesInsert<'appointments'>, 'end_at' | 'duration_minutes' | 'price'>
 
 export async function createAppointment(input: AppointmentInput): Promise<Appointment> {
-  await delay()
-  const user = me()
-  const svc = db.services.find((s) => s.id === input.serviceId)
-  if (!svc) throw new ApiError('unknown')
-  const start = new Date(input.startAt)
-  const end = validateBooking(start, svc.durationMinutes)
-  const ts = nowIso()
-  const a: Appointment = {
-    id: uid('a'),
-    clientId: input.clientId,
-    serviceId: svc.id,
-    startAt: start.toISOString(),
-    endAt: end.toISOString(),
-    durationMinutes: svc.durationMinutes,
-    price: svc.price,
-    status: 'booked',
-    cancelReason: '',
+  const row: AppointmentWrite = {
+    client_id: input.clientId,
+    service_id: input.serviceId,
+    start_at: input.startAt,
     notes: input.notes,
-    createdAt: ts,
-    createdBy: user.id,
-    updatedAt: ts,
-    updatedBy: user.id,
   }
-  db.appointments.push(a)
-  persist()
-  return clone(a)
+  const rows = unwrap(
+    await supabase
+      .from('appointments')
+      .insert(row as TablesInsert<'appointments'>)
+      .select(),
+  )
+  return toAppointment(oneRow(rows))
 }
 
 export async function updateAppointment(id: string, input: AppointmentInput): Promise<Appointment> {
-  await delay()
-  const user = me()
-  const a = db.appointments.find((x) => x.id === id)
-  if (!a) throw new ApiError('unknown')
-  if (a.status === 'cancelled') throw new ApiError('cancelled_locked')
-
-  const serviceChanged = a.serviceId !== input.serviceId
-  const svc = db.services.find((s) => s.id === input.serviceId)
-  if (!svc) throw new ApiError('unknown')
-  const duration = serviceChanged ? svc.durationMinutes : a.durationMinutes
-  const start = new Date(input.startAt)
-  const timeChanged = start.toISOString() !== a.startAt || serviceChanged
-  const end = timeChanged ? validateBooking(start, duration, a.id) : new Date(a.endAt)
-
-  Object.assign(a, {
-    clientId: input.clientId,
-    serviceId: svc.id,
-    startAt: start.toISOString(),
-    endAt: end.toISOString(),
-    durationMinutes: duration,
-    price: serviceChanged ? svc.price : a.price,
-    notes: input.notes,
-    updatedAt: nowIso(),
-    updatedBy: user.id,
-  })
-  persist()
-  return clone(a)
+  const rows = unwrap(
+    await supabase
+      .from('appointments')
+      .update({
+        client_id: input.clientId,
+        service_id: input.serviceId,
+        start_at: input.startAt,
+        notes: input.notes,
+      })
+      .eq('id', id)
+      .select(),
+  )
+  return toAppointment(oneRow(rows))
 }
 
 export async function cancelAppointment(id: string, reason: string): Promise<Appointment> {
-  await delay()
-  const user = me()
-  const a = db.appointments.find((x) => x.id === id)
-  if (!a) throw new ApiError('unknown')
-  if (a.status === 'cancelled') throw new ApiError('cancelled_locked')
-  Object.assign(a, {
-    status: 'cancelled',
-    cancelReason: reason,
-    updatedAt: nowIso(),
-    updatedBy: user.id,
-  })
-  persist()
-  return clone(a)
+  const rows = unwrap(
+    await supabase
+      .from('appointments')
+      .update({ status: 'cancelled', cancel_reason: reason })
+      .eq('id', id)
+      .select(),
+  )
+  return toAppointment(oneRow(rows))
 }
 
-// ---------- konta pracowników (docelowo Edge Function admin-users) ----------
+// ---------- pracownicy ----------
 
-/** Każdy pracownik widzi imiona i role (np. kto utworzył wizytę); zmieniać może tylko admin. */
+/** Imiona i role personelu (np. „kto utworzył wizytę”): widzi każdy pracownik. */
 export async function listProfiles(): Promise<Profile[]> {
-  me()
-  return clone([...db.profiles].sort((a, b) => a.fullName.localeCompare(b.fullName, 'pl')))
+  const rows = unwrap(await supabase.from('profiles').select('*'))
+  return rows.map(toProfile).sort((a, b) => a.fullName.localeCompare(b.fullName, 'pl'))
 }
 
-export async function createUser(input: NewUserInput): Promise<Profile> {
-  await delay()
-  requireAdmin()
-  const email = input.email.trim().toLowerCase()
-  if (db.profiles.some((p) => p.email.toLowerCase() === email)) throw new ApiError('email_taken')
-  const p: Profile = {
-    id: uid('u'),
-    fullName: input.fullName,
-    email,
-    role: input.role,
-    isActive: true,
-    lastSignInAt: null,
-  }
-  db.profiles.push(p)
-  persist()
-  return clone(p)
+// Konta (e-mail, logowanie, zakładanie, role) wymagają klucza service_role, więc idą przez
+// Edge Function admin-users. Ona sprawdza, czy wywołujący to aktywny admin.
+
+async function adminUsers<T>(method: 'GET' | 'POST' | 'PATCH', body?: object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>('admin-users', { method, body })
+  if (error) throw await fromFunction(error)
+  return data as T
 }
 
-export async function updateUser(
-  id: string,
-  patch: { role?: Role; isActive?: boolean },
-): Promise<Profile> {
-  await delay()
-  const admin = requireAdmin()
-  const p = db.profiles.find((x) => x.id === id)
-  if (!p) throw new ApiError('unknown')
-  if (id === admin.id && (patch.role === 'employee' || patch.isActive === false))
-    throw new ApiError('last_admin')
-  Object.assign(p, patch)
-  persist()
-  return clone(p)
-}
+export const listAccounts = () => adminUsers<StaffAccount[]>('GET')
 
-/** Przywraca dane demo (przydatne przy klikaniu po aplikacji). */
-export function resetDemoData() {
-  localStorage.removeItem(STORAGE_KEY)
-  location.reload()
-}
+export const createUser = (input: NewUserInput) => adminUsers<StaffAccount>('POST', input)
+
+export const updateUser = (id: string, patch: { role?: Role; isActive?: boolean }) =>
+  adminUsers<StaffAccount>('PATCH', { id, ...patch })

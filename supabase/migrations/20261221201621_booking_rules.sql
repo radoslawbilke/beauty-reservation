@@ -29,8 +29,8 @@ declare
   local_end      timestamp;
   service_change boolean := tg_op = 'INSERT' or new.service_id is distinct from old.service_id;
   time_change    boolean;
-  -- Dane demo zawierają wizyty z przeszłości (historia). Ustawienie app.seeding może włączyć
-  -- tylko połączenie bezpośrednio z bazą (skrypt seed); przez API nie da się go ustawić.
+  -- Dane demo zawierają wizyty z przeszłości (historia). app.seeding włącza tylko funkcja
+  -- seed_demo_appointments z seed.sql (wyłącznie service_role); przez API nie da się go ustawić.
   seeding        boolean := coalesce(current_setting('app.seeding', true), '') = 'on';
 begin
   -- anulowanej wizyty nie edytujemy i nie przywracamy (rekord zostaje jako historia)
@@ -64,6 +64,14 @@ begin
   -- koniec liczy baza, a nie klient
   new.end_at := new.start_at + make_interval(mins => new.duration_minutes);
   time_change := tg_op = 'INSERT' or new.start_at <> old.start_at or new.end_at <> old.end_at;
+
+  -- Zapisy rezerwacji jeden po drugim. Bez tego dwie równoczesne rezerwacje tego samego
+  -- terminu potrafią się zakleszczyć na constraincie (40P01, Postgres przerywa jedną z nich
+  -- z mylącym błędem). Z blokadą druga czeka na pierwszą i dostaje czyste 23P01.
+  -- Gabinet jest jeden, a blokada trwa tylko do końca transakcji, więc nie spowalnia aplikacji.
+  if new.status = 'booked' and time_change then
+    perform pg_advisory_xact_lock(hashtext('public.appointments'));
+  end if;
 
   if time_change then
     if new.start_at < now() and not seeding then

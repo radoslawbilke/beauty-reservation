@@ -2,7 +2,7 @@
 
 Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
 
-> Status: **frontend gotowy na danych demo, baza danych gotowa** (schemat, reguły rezerwacji, RLS i dane demo w lokalnym Supabase). Następny krok: podpięcie frontendu pod Supabase (warstwa `src/api`). Do tego czasu aplikacja działa na danych demo w przeglądarce, logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`.
+> Status: **aplikacja działa w całości na lokalnym Supabase** (Auth, Postgres z RLS i regułami rezerwacji, Edge Function `admin-users`). Logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`. Następny krok: wdrożenie (GitHub, Supabase Cloud, Vercel).
 
 ## Demo
 - Aplikacja: _TBD (Vercel)_

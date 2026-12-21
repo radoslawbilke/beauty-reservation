@@ -1,10 +1,12 @@
-// Błędy domenowe. Po podpięciu Supabase mapujemy na nie kody Postgresa
-// (23P01 = exclusion violation, P0001 = wyjątek z triggera, 23503 = FK restrict).
+// Błędy domenowe. Warstwa src/api zamienia na nie błędy Supabase (src/api/errors.ts),
+// więc widoki znają tylko te kody i komunikaty po polsku.
 
 export type ApiErrorCode =
   | 'slot_taken'
   | 'outside_hours'
   | 'in_past'
+  | 'service_inactive'
+  | 'service_name_taken'
   | 'cancelled_locked'
   | 'client_has_appointments'
   | 'invalid_credentials'
@@ -18,6 +20,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
     'Termin jest już zajęty: ktoś zarezerwował go przed chwilą. Odświeżyliśmy listę wolnych godzin.',
   outside_hours: 'Wizyta musi się mieścić w godzinach pracy gabinetu.',
   in_past: 'Nie można umówić wizyty w przeszłości.',
+  service_inactive: 'Ta usługa jest wyłączona i nie można jej już wybrać.',
+  service_name_taken: 'Usługa o tej nazwie już istnieje.',
   cancelled_locked: 'Anulowanej wizyty nie można edytować.',
   client_has_appointments: 'Nie można usunąć klienta, który ma wizyty (także anulowane).',
   invalid_credentials: 'Nieprawidłowy e-mail lub hasło.',
@@ -33,6 +37,9 @@ export class ApiError extends Error {
     this.name = 'ApiError'
   }
 }
+
+export const isApiErrorCode = (v: unknown): v is ApiErrorCode =>
+  typeof v === 'string' && v in MESSAGES
 
 export function errorMessage(e: unknown): string {
   return e instanceof ApiError ? e.message : MESSAGES.unknown

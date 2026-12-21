@@ -40,11 +40,11 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T3.5** Generowanie typów TS z bazy (`supabase gen types`) jako skrypt npm. **S**
 
 ## E4. Podpięcie Supabase
-- [ ] **T4.1** Logowanie i sesja przez Supabase Auth (`useAuth()` na `onAuthStateChange`), profil z `profiles`. (US-01) **M**
-- [ ] **T4.2** `src/api` na supabase-js: usługi, godziny pracy, klienci, wywiad, wizyty (te same sygnatury funkcji, więc widoki się nie zmieniają). **L**
-- [ ] **T4.3** Mapowanie błędów Postgresa na `ApiError` (`23P01` → termin zajęty, `P0001` z kodem z triggera, `23503` → klient z wizytami). (US-06) **S**
-- [ ] **T4.4** Edge Function `admin-users` (GET/POST/PATCH): weryfikacja JWT, sprawdzenie roli admina, walidacja Zod, ochrona ostatniego admina, operacje przez `service_role`, blokada logowania przy dezaktywacji. Podpięcie ekranu kont. (US-09) **L**
-- [ ] **T4.5** Usunięcie mocka i ręczna weryfikacja wszystkich user stories na lokalnym Supabase (scenariusze z architektury, § 5). **M**
+- [x] **T4.1** Logowanie i sesja przez Supabase Auth (`useAuth()` na `onAuthStateChange`), profil z `profiles`. (US-01) **M**
+- [x] **T4.2** `src/api` na supabase-js: usługi, godziny pracy, klienci, wywiad, wizyty (te same sygnatury funkcji, więc widoki się nie zmieniają). **L**
+- [x] **T4.3** Mapowanie błędów Postgresa na `ApiError` (`23P01` → termin zajęty, `P0001` z kodem z triggera, `23503` → klient z wizytami). (US-06) **S**
+- [x] **T4.4** Edge Function `admin-users` (GET/POST/PATCH): weryfikacja JWT, sprawdzenie roli admina, walidacja Zod, ochrona ostatniego admina, operacje przez `service_role`, blokada logowania przy dezaktywacji. Podpięcie ekranu kont. (US-09) **L**
+- [x] **T4.5** Usunięcie mocka i ręczna weryfikacja wszystkich user stories na lokalnym Supabase (scenariusze z architektury, § 5). **M**
 
 ## E5. Wdrożenie i oddanie (później, na razie pracujemy lokalnie)
 - [ ] **T5.1** Repozytorium na GitHubie (publiczne, bo trafia do rekrutera). **S**

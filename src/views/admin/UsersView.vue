@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import * as api from '@/api'
-import type { Profile, Role } from '@/types/domain'
+import type { StaffAccount, Role } from '@/types/domain'
 import { useAuth } from '@/composables/useAuth'
 import UserFormDialog from '@/components/UserFormDialog.vue'
 import { formatDateTime } from '@/utils/dates'
@@ -82,16 +82,16 @@ import { errorMessage } from '@/utils/errors'
 
 const toast = useToast()
 const { user: me } = useAuth()
-const users = ref<Profile[]>([])
+const users = ref<StaffAccount[]>([])
 const dialog = ref(false)
 const busyId = ref<string | null>(null)
 
 async function load() {
-  users.value = await api.listProfiles()
+  users.value = await api.listAccounts()
 }
 onMounted(load)
 
-async function onCreated(u: Profile) {
+async function onCreated(u: StaffAccount) {
   toast.add({
     title: `Utworzono konto: ${u.fullName}`,
     description: `Przekaż login ${u.email} i hasło tymczasowe tej osobie.`,
@@ -100,7 +100,7 @@ async function onCreated(u: Profile) {
   await load()
 }
 
-async function patch(u: Profile, change: { role?: Role; isActive?: boolean }) {
+async function patch(u: StaffAccount, change: { role?: Role; isActive?: boolean }) {
   busyId.value = u.id
   try {
     await api.updateUser(u.id, change)

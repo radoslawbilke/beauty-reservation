@@ -72,13 +72,13 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import * as api from '@/api'
-import type { Profile, Role } from '@/types/domain'
+import type { StaffAccount, Role } from '@/types/domain'
 import { fieldErrors, newUserSchema } from '@/utils/schemas'
 import { errorMessage } from '@/utils/errors'
 import { modalClose, modalUi } from '@/utils/modal'
 
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ saved: [user: Profile] }>()
+const emit = defineEmits<{ saved: [user: StaffAccount] }>()
 
 const form = reactive({ fullName: '', email: '', role: 'employee' as Role, password: '' })
 const errors = ref<Record<string, string>>({})

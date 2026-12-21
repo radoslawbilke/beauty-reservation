@@ -8,12 +8,20 @@
 import { onErrorCaptured } from 'vue'
 import { useRouter } from 'vue-router'
 import { pl } from '@nuxt/ui/locale'
+import * as api from '@/api'
 import { useAuth } from '@/composables/useAuth'
 import { ApiError, errorMessage } from '@/utils/errors'
 
 const toast = useToast()
 const router = useRouter()
 const { user, refresh, signOut } = useAuth()
+
+// Wylogowanie w innej karcie albo wygaśnięcie sesji: wracamy do logowania.
+api.onSignedOut(() => {
+  if (!user.value) return
+  user.value = null
+  router.push({ name: 'login' })
+})
 
 // Błędy, których ekran sam nie obsłużył (np. przy wczytywaniu danych), kończą się komunikatem,
 // a nie pustym ekranem.

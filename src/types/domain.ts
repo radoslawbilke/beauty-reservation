@@ -2,12 +2,17 @@
 
 export type Role = 'admin' | 'employee'
 
+/** Profil pracownika (tabela profiles): widzi go każdy pracownik, np. „kto utworzył wizytę”. */
 export interface Profile {
   id: string
   fullName: string
-  email: string
   role: Role
   isActive: boolean
+}
+
+/** Konto z danymi z Supabase Auth (e-mail, logowanie): tylko dla admina, przez Edge Function. */
+export interface StaffAccount extends Profile {
+  email: string
   lastSignInAt: string | null
 }
 

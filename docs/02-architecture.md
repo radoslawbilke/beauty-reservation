@@ -68,7 +68,8 @@ Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by
    - blokuje edycję wizyty `cancelled`, a powrót z `cancelled` do `booked` jest niedozwolony,
    - ustawia `updated_by = auth.uid()` i `updated_at`, a `created_by` i `created_at` zostają bez zmian po utworzeniu,
    - odrzuca wyłączoną usługę (`service_inactive`) i nową wizytę ze statusem innym niż `booked` (`invalid_status`),
-   - błędy zgłasza jako `P0001` z kodem domenowym w treści (`in_past`, `outside_hours`, `cancelled_locked`, …), a nakładanie się wizyt jako `23P01` z constraintu.
+   - błędy zgłasza jako `P0001` z kodem domenowym w treści (`in_past`, `outside_hours`, `cancelled_locked`, …), a nakładanie się wizyt jako `23P01` z constraintu,
+   - zapisy rezerwacji (nowy termin albo jego zmiana) bierze po kolei przez `pg_advisory_xact_lock`. Bez tego dwie równoczesne rezerwacje tego samego terminu potrafią się zakleszczyć na constraincie (`40P01`), a Postgres przerywa jedną z nich mylącym błędem. Z blokadą druga czeka na pierwszą i dostaje czyste `23P01`. Gabinet jest jeden, a blokada trwa do końca transakcji, więc nie spowalnia aplikacji.
    - Dane demo zawierają wizyty z przeszłości. Regułę „nie w przeszłości” wyłącza ustawienie transakcji `app.seeding = on`. Włącza je tylko funkcja `seed_demo_appointments` z `seed.sql` (nie ma jej w migracjach), którą może wywołać wyłącznie `service_role`. Zalogowany użytkownik nie ustawi tej zmiennej przez API. Godziny pracy i nakładanie się obowiązują zawsze.
 3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at` (albo obie godziny puste = dzień zamknięty), telefon lub e-mail u klienta, format telefonu i e-maila, limity długości tekstów. Nazwa usługi jest unikalna bez względu na wielkość liter. `updated_at` (i `updated_by` wywiadu) ustawia trigger, a nie klient. RLS jest włączone na wszystkich tabelach od pierwszej migracji, więc bez polityk baza jest zamknięta, a nie otwarta.
 4. **Usługi:** FK z `appointments` z `on delete restrict`. W UI zamiast kasowania jest „dezaktywuj”.
@@ -101,8 +102,10 @@ Każde wywołanie przechodzi te same kroki:
 1. Weryfikacja JWT wywołującego (brak lub nieważny → `401`).
 2. Sprawdzenie w `profiles`, czy wywołujący to aktywny admin (nie → `403`).
 3. Walidacja wejścia schematem Zod (błąd → `400`).
-4. Ochrona ostatniego admina: admin nie może odebrać sobie roli ani się dezaktywować (→ `409`).
-5. Dopiero teraz operacja kluczem `service_role`: `auth.admin.createUser()` (z `app_metadata`), aktualizacja `profiles`, przy dezaktywacji dodatkowo blokada logowania w Auth (`ban_duration`).
+4. Ochrona ostatniego admina: admin nie może odebrać sobie roli ani się dezaktywować, a odebranie roli lub dezaktywacja innego admina przechodzi tylko wtedy, gdy zostaje jeszcze inny aktywny admin (→ `409 last_admin`). Istniejący e-mail → `409 email_taken`.
+5. Dopiero teraz operacja kluczem `service_role`: `auth.admin.createUser()` (z `app_metadata`), aktualizacja `profiles`, przy dezaktywacji dodatkowo blokada logowania w Auth (`ban_duration`), przy zmianie roli także `app_metadata`, żeby oba miejsca się zgadzały.
+
+Odpowiedzi błędów mają postać `{ error: kod }` z tymi samymi kodami co `ApiError` we froncie. Klucz `service_role` funkcja dostaje od Supabase jako zmienną środowiskową, nie ma go w repo.
 
 Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabase), nigdy we froncie ani w repo.
 
@@ -154,7 +157,7 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 src/
   views/ components/ composables/ layouts/
   router/index.ts         # trasy + guardy (auth, admin)
-  api/                    # warstwa danych: mock w pamięci → supabase-js
+  api/                    # warstwa danych na supabase-js (index.ts) + mapowanie błędów (errors.ts)
   lib/supabase.ts         # klient supabase-js (klucz publishable)
   utils/slots.ts          # czysta funkcja: wolne sloty
   utils/schemas.ts        # Zod: walidacja formularzy
@@ -169,7 +172,7 @@ docs/
 ```
 
 ### Wolne sloty
-`computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty.
+`computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty (`src/api/errors.ts`). Dodatkowo: `23503` → klient z wizytami, `23505` na `services_name_unique` → nazwa usługi zajęta, `42501` → brak uprawnień. UPDATE lub DELETE, którego RLS nie przepuściło, nie daje błędu, tylko 0 zmienionych wierszy, więc warstwa `src/api` traktuje 0 wierszy jako brak uprawnień. Wylogowanie w innej karcie albo nieudane odświeżenie sesji (`SIGNED_OUT` z `onAuthStateChange`) przenosi na ekran logowania.
 
 ## 5. Weryfikacja
 Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyjne. Każdą user story sprawdzamy ręcznie na lokalnym Supabase według kryteriów akceptacji. Kluczowe scenariusze:

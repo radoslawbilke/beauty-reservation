@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@/types/database'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -11,4 +12,5 @@ if (!url || !publishableKey) {
 
 // Klucz publishable jest publiczny z założenia: dostęp do danych chroni RLS w Postgresie.
 // Klucz service_role/secret nigdy nie trafia do frontu (tylko Edge Function).
-export const supabase = createClient(url, publishableKey)
+// Typ Database (npm run db:types) pilnuje nazw tabel i kolumn w zapytaniach.
+export const supabase = createClient<Database>(url, publishableKey)
