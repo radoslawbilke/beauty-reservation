@@ -150,7 +150,7 @@
           v-for="ev in eventsFor(d)"
           :key="ev.a.id"
           type="button"
-          class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-1 text-left text-ink"
+          class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-0.5 text-left text-ink"
           :class="[
             ev.a.status === 'cancelled'
               ? 'bg-line-soft text-faint line-through'
@@ -168,14 +168,16 @@
           :aria-label="ev.label"
           @click="openEdit(ev.a)"
         >
-          <div v-if="ev.height >= 48" class="text-xs text-cocoa">
+          <div v-if="ev.height >= 48" class="text-xs leading-none text-cocoa">
             {{ formatSpan(ev.a.startAt, ev.a.endAt) }}
           </div>
           <div class="text-sm leading-tight font-semibold">
             {{ ev.height < 48 ? `${formatTime(ev.a.startAt)} ` : ''
             }}{{ serviceName(ev.a.serviceId) }}
           </div>
-          <div v-if="ev.height >= 72" class="text-note">{{ clientName(ev.a.clientId) }}</div>
+          <div v-if="ev.height >= 72" class="truncate text-note">
+            {{ clientName(ev.a.clientId) }}
+          </div>
         </button>
       </div>
     </div>
