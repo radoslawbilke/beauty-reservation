@@ -50,7 +50,7 @@
 
         <div v-if="error" role="alert" class="alert-error">{{ error }}</div>
 
-        <button type="submit" class="btn btn-primary min-h-13 tracking-title" :disabled="loading">
+        <button type="submit" class="btn btn-primary min-h-13" :disabled="loading">
           {{ loading ? 'Logowanie…' : 'Zaloguj' }}
         </button>
         <p class="m-0 text-sm text-muted">Nie masz konta? Konta zakłada administrator.</p>

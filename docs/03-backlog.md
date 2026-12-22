@@ -20,7 +20,7 @@ Rozmiar: **S** do ~1 h · **M** ~2–3 h · **L** ~pół dnia. W nawiasach odwo�
 
 ## E1. Szkielet projektu
 - [x] **T1.1** Inicjalizacja Vue 3 + Vite + TypeScript strict, Vue Router, ESLint + oxlint, Prettier, struktura katalogów z architektury. **M**
-- [x] **T1.2** Nuxt UI (wersja dla Vue/Vite), Tailwind i motyw zgodny ze stylem (kolory, fonty Montserrat i League Spartan, `radius: 0`, cele dotyku ≥ 44 px). **M**
+- [x] **T1.2** Nuxt UI (wersja dla Vue/Vite), Tailwind i motyw zgodny ze stylem (kolory, font Jost, zaokrąglenia 4/6/8 px, cele dotyku ≥ 44 px). **M**
 - [x] **T1.3** Klient `supabase-js` (`src/lib/supabase.ts`), `.env.example` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`), `supabase init` i lokalny start w Dockerze. **S**
 
 ## E2. Frontend na danych demo (US-01 – US-09)

@@ -26,7 +26,10 @@
             }}</span>
           </div>
         </div>
-        <div v-if="questionnaire.additionalInfo" class="flex flex-col gap-1.5 bg-paper p-4">
+        <div
+          v-if="questionnaire.additionalInfo"
+          class="flex flex-col gap-1.5 rounded-md bg-paper p-4"
+        >
           <span class="lbl !text-tag !text-muted">Inne informacje</span>
           <span class="text-body whitespace-pre-line text-ink-soft">{{
             questionnaire.additionalInfo

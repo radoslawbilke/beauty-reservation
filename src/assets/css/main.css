@@ -4,8 +4,8 @@
 /* Styl gabinetu: docs/02-architecture.md → „Styl wizualny” */
 
 @theme static {
-  --font-sans: 'League Spartan', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Jost', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Jost', ui-sans-serif, system-ui, sans-serif;
 
   /* Złoty akcent: 500 = #C59356 (dekoracje), 700 = #8A6232 (tekst, wystarczający kontrast) */
   --color-gold-50: #fbf7f1;
@@ -67,11 +67,16 @@
   --text-hero: 44px; /* nagłówek ekranu logowania */
 
   /* Rozstrzelenie liter */
-  --tracking-caps: 2px; /* etykiety i przyciski wersalikami */
+  --tracking-caps: 1px; /* etykiety i przyciski wersalikami */
   --tracking-title: 3px; /* tytuły */
   --tracking-display: 4px;
   --tracking-hero: 6px;
-  --tracking-button: 0.15em; /* przyciski Nuxt UI */
+  --tracking-button: 0.08em; /* przyciski Nuxt UI */
+
+  /* Zaokrąglenia */
+  --radius-sm: 4px; /* badge, bloki wizyt */
+  --radius-md: 6px; /* przyciski, pola, komunikaty */
+  --radius-lg: 8px; /* panele, tabele, okna */
 
   --leading-hero: 1.15;
   --leading-airy: 1.7;
@@ -91,7 +96,7 @@
   --ui-color-neutral-900: #222325;
   --ui-color-neutral-950: #161618;
 
-  --ui-radius: 0rem;
+  --ui-radius: 0.25rem; /* skala Nuxt UI: sm 4, md 6, lg 8 px */
   --ui-primary: var(--color-gold-700);
   --ui-error: #a3401f;
 
@@ -168,12 +173,13 @@
     font-family: var(--font-display);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 2px;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--color-ink-soft);
   }
 
   .fld {
+    border-radius: var(--radius-md);
     width: 100%;
     min-height: 48px;
     padding: 0 14px;
@@ -200,6 +206,7 @@
   }
 
   .btn {
+    border-radius: var(--radius-md);
     min-height: 48px;
     padding: 0 22px;
     display: inline-flex;
@@ -209,7 +216,7 @@
     font-family: var(--font-display);
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 2px;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
@@ -258,6 +265,8 @@
   }
 
   .tbl {
+    border-radius: var(--radius-lg);
+    overflow: hidden; /* tło nagłówka nie wystaje za rogi */
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
@@ -268,7 +277,7 @@
     font-family: var(--font-display);
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: 2px;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--color-muted);
     text-align: left;
@@ -281,7 +290,7 @@
     padding: 14px 16px;
     border-bottom: 1px solid var(--color-line-soft);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: var(--text-body);
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
@@ -294,12 +303,13 @@
   }
 
   .badge {
+    border-radius: var(--radius-sm);
     display: inline-block;
     padding: 3px 10px;
     font-family: var(--font-display);
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: 1.5px;
+    letter-spacing: 0.8px;
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -321,23 +331,26 @@
   }
 
   .alert-error {
+    border-radius: var(--radius-md);
     padding: 12px 16px;
     background: var(--color-danger-soft);
     border: 1px solid var(--color-danger-line);
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.5;
     color: var(--color-danger-deep);
   }
   .alert-warn {
+    border-radius: var(--radius-md);
     padding: 16px 20px;
     background: var(--color-ivory);
     border: 1px solid var(--color-gold-300);
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.5;
     color: var(--color-ink-soft);
   }
 
   .panel {
+    border-radius: var(--radius-lg);
     background: white;
     border: 1px solid var(--color-line);
   }
@@ -356,7 +369,7 @@
     font-family: var(--font-display);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 2px;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--color-gold-700);
   }

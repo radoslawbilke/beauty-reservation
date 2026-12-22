@@ -35,7 +35,7 @@
       <div class="flex" role="group" aria-label="Widok">
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn-sm rounded-r-none"
           :class="view === 'day' ? 'btn-primary' : 'btn-outline !border-line-strong'"
           :aria-pressed="view === 'day'"
           @click="view = 'day'"
@@ -44,7 +44,7 @@
         </button>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn-sm rounded-l-none"
           :class="view === 'week' ? 'btn-primary' : 'btn-outline !border-line-strong'"
           :aria-pressed="view === 'week'"
           @click="view = 'week'"
@@ -55,7 +55,7 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto border border-line bg-white">
+  <div class="overflow-x-auto rounded-lg border border-line bg-white">
     <div
       class="grid"
       :style="{
@@ -127,7 +127,7 @@
           @click="notBookable('closed')"
         >
           <span
-            class="bg-white px-2.5 py-1.5 font-display text-tag font-semibold tracking-caps text-muted uppercase"
+            class="rounded-sm bg-white px-2.5 py-1.5 font-display text-tag font-semibold tracking-caps text-muted uppercase"
             >Zamknięte</span
           >
         </div>
@@ -150,7 +150,7 @@
           v-for="ev in eventsFor(d)"
           :key="ev.a.id"
           type="button"
-          class="ev absolute z-2 box-border cursor-pointer overflow-hidden px-2 py-1 text-left text-ink"
+          class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-1 text-left text-ink"
           :class="[
             ev.a.status === 'cancelled'
               ? 'bg-line-soft text-faint line-through'
@@ -182,13 +182,17 @@
   </div>
 
   <div class="flex flex-wrap gap-5 text-sm text-muted">
-    <span class="flex items-center gap-2"><span class="size-3.5 bg-peach"></span>Do 1 h</span>
-    <span class="flex items-center gap-2"><span class="size-3.5 bg-beige"></span>Powyżej 1 h</span>
     <span class="flex items-center gap-2"
-      ><span class="hatch size-3.5"></span>Poza godzinami pracy</span
+      ><span class="size-3.5 rounded-xs bg-peach"></span>Do 1 h</span
     >
     <span class="flex items-center gap-2"
-      ><span class="size-3.5 bg-line"></span>Czas, który minął</span
+      ><span class="size-3.5 rounded-xs bg-beige"></span>Powyżej 1 h</span
+    >
+    <span class="flex items-center gap-2"
+      ><span class="hatch size-3.5 rounded-xs"></span>Poza godzinami pracy</span
+    >
+    <span class="flex items-center gap-2"
+      ><span class="size-3.5 rounded-xs bg-line"></span>Czas, który minął</span
     >
     <span class="flex items-center gap-2">Kliknij wolne pole, żeby umówić wizytę.</span>
   </div>

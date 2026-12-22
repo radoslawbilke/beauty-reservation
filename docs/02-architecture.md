@@ -136,7 +136,7 @@ Guard w Vue Router (`router.beforeEach`): trasy z `meta.requiresAuth` bez sesji 
 Makiety ekranów: https://claude.ai/artifact/N5pKFs2WNBCbJKrBGeKWPa
 
 ### Styl wizualny
-Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, nagłówki wersalikami z rozstrzeleniem, ostre narożniki i cienkie linie.
+Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, nagłówki wersalikami z rozstrzeleniem, lekko zaokrąglone narożniki i cienkie linie.
 
 | Token | Wartość | Użycie |
 |---|---|---|
@@ -149,8 +149,8 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 | `beige` / `peach` | `#EAD9C5` / `#F9D5C6` | bloki wizyt w kalendarzu |
 | `danger` | `#A3401F`, tło `#F9E3DA` | błędy, anulowanie |
 
-- **Typografia:** Montserrat (nagłówki, etykiety, przyciski: wersaliki z rozstrzeleniem 2–4 px) i League Spartan (tekst). Oba fonty z Google Fonts.
-- **Komponenty:** `border-radius: 0`, przyciski główne grafitowe z jasnym tekstem, drugorzędne z obramowaniem, cele dotyku ≥ 44 px.
+- **Typografia:** Jost z Google Fonts w całej aplikacji (nagłówki, etykiety, przyciski wersalikami, z rozstrzeleniem 1 px na etykietach i przyciskach, 3–4 px w tytułach).
+- **Komponenty:** zaokrąglenia 4 px (`rounded-sm`: badge, bloki wizyt), 6 px (`rounded-md`: przyciski, pola, komunikaty) i 8 px (`rounded-lg`: panele, tabele, okna), przyciski główne grafitowe z jasnym tekstem, drugorzędne z obramowaniem, cele dotyku ≥ 44 px.
 - **Tokeny w kodzie:** wszystkie kolory, rozmiary tekstu (`text-body`, `text-note`, `text-title`…), rozstrzelenie liter i triki układu (`layout-main`, `split-side`, `grid-cols-hours`) mają nazwy w `src/assets/css/main.css`. W szablonach nie używamy wartości w nawiasach (`text-[#6B6C70]`, `flex-[999_1_560px]`), tylko nazw, np. `text-muted`. Szerokości bierzemy ze skali Tailwinda (`max-w-140` = 560 px). Nowe nazwy rozmiarów tekstu trzeba też dopisać do `twMergeConfig` w `vite.config.ts`, bo Nuxt UI łączy klasy przez tailwind-merge.
 
 ### Struktura

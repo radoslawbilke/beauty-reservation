@@ -7,7 +7,11 @@
   </header>
 
   <div class="flex flex-wrap items-start gap-6">
-    <form class="panel flex min-w-0 layout-main flex-col" novalidate @submit.prevent="save">
+    <form
+      class="panel flex min-w-0 layout-main flex-col overflow-hidden"
+      novalidate
+      @submit.prevent="save"
+    >
       <div class="hidden grid-cols-hours gap-4 border-b border-line bg-paper px-6 py-3.5 sm:grid">
         <span class="lbl !text-tag !text-muted">Dzień</span>
         <span class="lbl !text-tag !text-muted">Otwarte</span>
@@ -84,10 +88,10 @@
             <span class="font-display text-tag font-semibold tracking-caps text-muted">{{
               DAY_SHORT[r.weekday - 1]
             }}</span>
-            <div class="relative h-7 bg-sand">
+            <div class="relative h-7 overflow-hidden rounded-sm bg-sand">
               <div
                 v-if="valid(r)"
-                class="absolute inset-y-0 flex items-center justify-center overflow-hidden bg-beige text-xs whitespace-nowrap text-ink"
+                class="absolute inset-y-0 flex items-center justify-center overflow-hidden rounded-sm bg-beige text-xs whitespace-nowrap text-ink"
                 :style="{
                   left: pct(timeToMinutes(r.from)) + '%',
                   width: pct(timeToMinutes(r.to)) - pct(timeToMinutes(r.from)) + '%',

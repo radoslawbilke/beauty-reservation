@@ -57,6 +57,6 @@ async function logout() {
 }
 
 const linkClass =
-  'block px-4 py-3 font-display text-xs font-medium uppercase tracking-caps text-ink-soft no-underline hover:bg-sand'
+  'block rounded-md px-4 py-3 font-display text-xs font-medium uppercase tracking-caps text-ink-soft no-underline hover:bg-sand'
 const activeClass = '!bg-ink !text-cream font-semibold'
 </script>

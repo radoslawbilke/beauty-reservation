@@ -35,7 +35,7 @@
                   placeholder="Wyszukaj klienta…"
                   :search-input="{ placeholder: 'Imię, nazwisko, telefon…' }"
                   class="min-w-0 flex-1"
-                  :ui="{ base: 'min-h-12 rounded-none text-base' }"
+                  :ui="{ base: 'min-h-12 rounded-md text-base' }"
                 />
                 <button
                   v-if="!readOnly"
@@ -448,14 +448,16 @@ const statusLabel = computed(() => {
 
 <style scoped>
 .slot {
+  border-radius: var(--radius-md);
   min-height: 44px;
   border: 1px solid var(--color-line-strong);
   background: white;
-  font-size: 15px;
+  font-size: var(--text-body);
   color: var(--color-ink);
   cursor: pointer;
 }
 .slot-skeleton {
+  border-radius: var(--radius-md);
   min-height: 44px;
   background: var(--color-sand);
   animation: slot-pulse 1.2s ease-in-out infinite;
