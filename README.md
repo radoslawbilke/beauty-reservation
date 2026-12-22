@@ -2,7 +2,7 @@
 
 Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
 
-> Status: **aplikacja działa w całości na lokalnym Supabase** (Auth, Postgres z RLS i regułami rezerwacji, Edge Function `admin-users`). Logowanie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`. Następny krok: wdrożenie (GitHub, Supabase Cloud, Vercel).
+> Status: **aplikacja działa w całości na lokalnym Supabase** (Auth, Postgres z RLS i regułami rezerwacji, Edge Function `admin-users`). Logowanie lokalnie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`. Baza, konta demo i Edge Function działają też w Supabase Cloud (z innymi hasłami). Następny krok: frontend na Vercel.
 
 ## Demo
 - Aplikacja: _TBD (Vercel)_
