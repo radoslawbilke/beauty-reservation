@@ -52,6 +52,7 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T5.3** Deploy SPA na Vercel: build statyczny, rewrite tras do `index.html`, zmienne `VITE_*`, sprawdzenie na produkcji. **S**
 - [x] **T5.4** README: link do demo, loginy (hasła przekazywane osobno), opis projektu; uruchomienie lokalne w `docs/04-local-start.md`, wdrożenie w `docs/02-architecture.md`. **S**
 - [x] **T5.5** Przegląd końcowy: każda user story sprawdzona ręcznie z kryteriami akceptacji (w tym próba podwójnej rezerwacji z dwóch kart przeglądarki), przegląd bezpieczeństwa (RLS, Edge Function, `service_role` tylko po stronie serwera, brak sekretów w repo i w bundlu). **M**
+- [x] **T5.6** Usuwanie usług bez wizyt i kont bez historii (`DELETE` w `admin-users`), z potwierdzeniem i komunikatem, gdy historia na to nie pozwala. (US-02, US-09) **S**
 
 ---
 

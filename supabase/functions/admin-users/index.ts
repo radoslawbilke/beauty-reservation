@@ -4,6 +4,7 @@
 //   GET    → lista kont (profil + e-mail i ostatnie logowanie z Auth)
 //   POST   { email, fullName, role, password } → nowe konto
 //   PATCH  { id, role?, isActive? }             → zmiana roli albo (de)aktywacja
+//   DELETE { id }                               → usunięcie konta bez historii
 //
 // Każde wywołanie: ważny JWT (sprawdza bramka Supabase i ponownie getUser) + aktywny admin.
 // Błędy wracają jako { error: kod } z tymi samymi kodami co ApiError we froncie.
@@ -13,7 +14,7 @@ import { z } from 'npm:zod@4'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
 }
 
 const json = (body: unknown, status = 200) =>
@@ -33,6 +34,7 @@ const NewUser = z.object({
 const Patch = z
   .object({ id: z.uuid(), role: Role.optional(), isActive: z.boolean().optional() })
   .refine((p) => p.role !== undefined || p.isActive !== undefined)
+const Removal = z.object({ id: z.uuid() })
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -141,6 +143,43 @@ async function updateAccount(me: ProfileRow, body: unknown) {
   return json(toAccount(updated, u.user))
 }
 
+/** Czy konto jest zapisane przy wizytach albo wywiadach (kto utworzył, kto zmienił). */
+async function hasHistory(id: string): Promise<boolean> {
+  const [visits, questionnaires] = await Promise.all([
+    admin
+      .from('appointments')
+      .select('id', { count: 'exact', head: true })
+      .or(`created_by.eq.${id},updated_by.eq.${id}`),
+    admin
+      .from('health_questionnaires')
+      .select('client_id', { count: 'exact', head: true })
+      .eq('updated_by', id),
+  ])
+  if (visits.error || questionnaires.error) throw visits.error ?? questionnaires.error
+  return !!visits.count || !!questionnaires.count
+}
+
+async function deleteAccount(me: ProfileRow, body: unknown) {
+  const input = Removal.safeParse(body)
+  if (!input.success) return fail('invalid_input', 400)
+  const { id } = input.data
+
+  // Wywołujący jest aktywnym adminem i nie usunie siebie, więc jeden admin zawsze zostaje.
+  if (id === me.id) return fail('last_admin', 409)
+  const { data: target } = await admin.from('profiles').select('id').eq('id', id).maybeSingle()
+  if (!target) return fail('not_found', 404)
+  if (await hasHistory(id)) return fail('account_in_use', 409)
+
+  // Profil znika razem z kontem (on delete cascade). Gdyby historia powstała między sprawdzeniem
+  // a usunięciem, FK restrict cofnie całość, a Auth zwróci ogólny błąd, więc sprawdzamy ponownie.
+  const { error } = await admin.auth.admin.deleteUser(id)
+  if (error) {
+    if (await hasHistory(id)) return fail('account_in_use', 409)
+    throw error
+  }
+  return json({ id })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   try {
@@ -153,6 +192,8 @@ Deno.serve(async (req) => {
         return await createAccount(await req.json().catch(() => null))
       case 'PATCH':
         return await updateAccount(me, await req.json().catch(() => null))
+      case 'DELETE':
+        return await deleteAccount(me, await req.json().catch(() => null))
       default:
         return fail('method_not_allowed', 405)
     }

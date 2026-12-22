@@ -47,8 +47,8 @@
           Aktywna (można ją wybrać przy nowej wizycie)
         </label>
         <p class="m-0 text-note leading-normal text-muted">
-          Czas trwania to wielokrotność 15 minut (15–480). Usług użytych w wizytach nie usuwamy,
-          tylko wyłączamy. Zmiana ceny nie zmienia ceny już umówionych wizyt.
+          Czas trwania to wielokrotność 15 minut (15–480). Usługi z wizytami nie da się usunąć, ale
+          można ją wyłączyć. Zmiana ceny nie zmienia ceny już umówionych wizyt.
         </p>
       </form>
     </template>

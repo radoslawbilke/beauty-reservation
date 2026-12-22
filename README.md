@@ -18,7 +18,7 @@ Hasła do wersji online przekazujemy osobno.
 
 ## Funkcje
 
-- **Administrator:** usługi (nazwa, czas trwania, cena), godziny pracy gabinetu i konta pracowników (zakładanie, role, dezaktywacja), plus wszystko, co może pracownik.
+- **Administrator:** usługi (nazwa, czas trwania, cena), godziny pracy gabinetu i konta pracowników (zakładanie, role, dezaktywacja, usuwanie), plus wszystko, co może pracownik.
 - **Pracownik:** kalendarz tygodniowy, dodawanie, edycja i anulowanie wizyt na wolne terminy, karty klientów z danymi kontaktowymi i wywiadem zdrowotnym (5 pytań).
 - **Brak podwójnych rezerwacji** gwarantowany przez bazę danych (exclusion constraint), odporny na równoczesne zapisy.
 - Karty klientów i wywiad są dostępne tylko dla zalogowanych pracowników, co wymusza Row Level Security w Postgresie.
@@ -48,5 +48,6 @@ Frontend publikuje Vercel, automatycznie po każdym pushu na `main`. Baza, Auth 
 - Jeden gabinet jako jeden zasób, więc wizyty nie mogą się nakładać globalnie.
 - Każdy dzień ma jeden przedział godzin pracy. Przerw, świąt i dni wolnych nie obsługujemy.
 - Anulowanie nie kasuje wizyty, tylko zmienia jej status i zwalnia termin.
-- Konta pracowników zakłada admin w aplikacji, z hasłem tymczasowym (bez wysyłki e-maili). Kont nie usuwamy, tylko dezaktywujemy, bo są podpięte pod historię wizyt.
+- Konta pracowników zakłada admin w aplikacji, z hasłem tymczasowym (bez wysyłki e-maili).
+- Usługi, konta i klientów można usunąć tylko wtedy, gdy nie mają historii (wizyt, a przy kontach także wywiadów). Usługi i konta z historią można wyłączyć.
 - **RODO:** wywiad zdrowotny to dane szczególnej kategorii. Produkcyjnie trzeba by dodać zgody, politykę retencji, audyt odczytów i umowę powierzenia (DPA) z dostawcą.

@@ -16,7 +16,7 @@ flowchart LR
 - **Backend:** Supabase:
   - **Postgres 15+ i PostgREST.** PostgREST wystawia REST API na podstawie schematu bazy, a uprawnienia (RLS) i reguły biznesowe (constrainty, triggery) egzekwuje Postgres. To jest nasz backend dla całego CRUD-a.
   - **Auth** (e-mail + hasło, rejestracja publiczna wyłączona).
-  - **Edge Function `admin-users`** (TypeScript, Deno) do operacji, które wymagają klucza `service_role`: zakładanie kont pracowników, zmiana roli, dezaktywacja.
+  - **Edge Function `admin-users`** (TypeScript, Deno) do operacji, które wymagają klucza `service_role`: zakładanie kont pracowników, zmiana roli, dezaktywacja, usuwanie.
 - **Hosting:** Vercel (pliki statyczne SPA) + Supabase Cloud (baza, Auth, Edge Functions). Do pracy lokalnej służy Supabase w Dockerze.
 
 ### Dlaczego taki stack
@@ -29,7 +29,7 @@ flowchart LR
 | Operacja | Droga | Dlaczego |
 |---|---|---|
 | CRUD: wizyty, klienci, wywiad, usługi, godziny pracy | supabase-js → PostgREST → Postgres | RLS, constrainty i triggery w bazie wystarczają. Własny endpoint powieliłby te same reguły i nic nie dodał. |
-| Konta pracowników (załóż, zmień rolę, dezaktywuj) | Edge Function `admin-users` | Wymaga klucza `service_role`, który nie może trafić do przeglądarki. |
+| Konta pracowników (załóż, zmień rolę, dezaktywuj, usuń) | Edge Function `admin-users` | Wymaga klucza `service_role`, który nie może trafić do przeglądarki. |
 
 **Kiedy przeszlibyśmy na własne API przed bazą:** gdy dojdą integracje zewnętrzne (SMS, płatności), wieloetapowe operacje z efektami ubocznymi, albo gdy front ma nie znać schematu bazy (np. publiczne API dla wielu klientów). Wtedy endpointy działałyby z JWT użytkownika, żeby RLS dalej chronił dane.
 
@@ -73,9 +73,9 @@ Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by
    - Dane demo zawierają wizyty z przeszłości. Regułę „nie w przeszłości” wyłącza ustawienie transakcji `app.seeding = on`. Włącza je tylko funkcja `seed_demo_appointments` z `seed.sql` (nie ma jej w migracjach), którą może wywołać wyłącznie `service_role`. Zalogowany użytkownik nie ustawi tej zmiennej przez API. Godziny pracy i nakładanie się obowiązują zawsze.
    - Obok działa mały trigger `appointments_guard`: wizyty, która już się odbyła, nie da się zmienić ani anulować (`past_locked`), a start musi wypadać w pełnym kwadransie (`invalid_start`).
 3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at` (albo obie godziny puste = dzień zamknięty), telefon lub e-mail u klienta, format telefonu i e-maila, limity długości tekstów. Nazwa usługi jest unikalna bez względu na wielkość liter. `updated_at` (i `updated_by` wywiadu) ustawia trigger, a nie klient. RLS jest włączone na wszystkich tabelach od pierwszej migracji, więc bez polityk baza jest zamknięta, a nie otwarta.
-4. **Usługi:** FK z `appointments` z `on delete restrict`. W UI zamiast kasowania jest „dezaktywuj”.
+4. **Usługi:** FK z `appointments` z `on delete restrict`. Usługę bez wizyt admin może usunąć, a usługę z wizytami tylko wyłączyć (`is_active`).
 5. **Klienci:** `appointments.client_id` ma `on delete restrict`, więc klienta z wizytami nie da się usunąć. `health_questionnaires.client_id` ma `on delete cascade`, więc wywiad znika razem z klientem.
-6. **Profile:** trigger na `auth.users` zakłada wiersz w `profiles` z imieniem i rolą z `raw_app_meta_data`. Supabase Auth zapisuje konto w dwóch krokach (INSERT, potem UPDATE z `app_metadata`), dlatego trigger działa też przy zmianie `raw_app_meta_data` i przenosi imię lub rolę tylko wtedy, gdy zmieniła się właśnie ta wartość. `app_metadata` może ustawić tylko `service_role`, więc użytkownik nie nada sobie roli sam. Konto i profil powstają atomowo. Kont nie kasujemy (są podpięte pod `created_by` wizyt), tylko dezaktywujemy.
+6. **Profile:** trigger na `auth.users` zakłada wiersz w `profiles` z imieniem i rolą z `raw_app_meta_data`. Supabase Auth zapisuje konto w dwóch krokach (INSERT, potem UPDATE z `app_metadata`), dlatego trigger działa też przy zmianie `raw_app_meta_data` i przenosi imię lub rolę tylko wtedy, gdy zmieniła się właśnie ta wartość. `app_metadata` może ustawić tylko `service_role`, więc użytkownik nie nada sobie roli sam. Konto i profil powstają atomowo. Usunięcie konta kasuje też profil (`on delete cascade`), ale tylko gdy konto nie ma historii: `created_by` i `updated_by` w wizytach oraz `updated_by` w wywiadach mają `on delete restrict`. Konto z historią można tylko dezaktywować.
 
 ## 3. Bezpieczeństwo
 ### RLS
@@ -98,13 +98,14 @@ Użytkownik nie może sam zmienić sobie roli, bo nie ma polityki UPDATE na `pro
 | `GET` | lista kont: profil + e-mail i data ostatniego logowania z Auth |
 | `POST` | załóż konto: e-mail, imię i nazwisko, rola, hasło tymczasowe |
 | `PATCH` | zmień rolę albo aktywuj/dezaktywuj konto |
+| `DELETE` | usuń konto bez historii |
 
 Każde wywołanie przechodzi te same kroki:
 1. Weryfikacja JWT wywołującego (brak lub nieważny → `401`).
 2. Sprawdzenie w `profiles`, czy wywołujący to aktywny admin (nie → `403`).
 3. Walidacja wejścia schematem Zod (błąd → `400`).
-4. Ochrona ostatniego admina: admin nie może odebrać sobie roli ani się dezaktywować, a odebranie roli lub dezaktywacja innego admina przechodzi tylko wtedy, gdy zostaje jeszcze inny aktywny admin (→ `409 last_admin`). Istniejący e-mail → `409 email_taken`.
-5. Dopiero teraz operacja kluczem `service_role`: `auth.admin.createUser()` (z `app_metadata`), aktualizacja `profiles`, przy dezaktywacji dodatkowo blokada logowania w Auth (`ban_duration`), przy zmianie roli także `app_metadata`, żeby oba miejsca się zgadzały.
+4. Ochrona ostatniego admina: admin nie może odebrać sobie roli ani się dezaktywować, a odebranie roli lub dezaktywacja innego admina przechodzi tylko wtedy, gdy zostaje jeszcze inny aktywny admin (→ `409 last_admin`). Własnego konta nie da się też usunąć (→ `409 last_admin`). Konto z historią → `409 account_in_use`. Istniejący e-mail → `409 email_taken`.
+5. Dopiero teraz operacja kluczem `service_role`: `auth.admin.createUser()` (z `app_metadata`), aktualizacja `profiles`, przy dezaktywacji dodatkowo blokada logowania w Auth (`ban_duration`), przy zmianie roli także `app_metadata`, żeby oba miejsca się zgadzały, przy usuwaniu `auth.admin.deleteUser()`.
 
 Odpowiedzi błędów mają postać `{ error: kod }` z tymi samymi kodami co `ApiError` we froncie. Klucz `service_role` funkcja dostaje od Supabase jako zmienną środowiskową, nie ma go w repo.
 
@@ -120,7 +121,7 @@ Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabas
 | `/clients/:id` | staff | dane kontaktowe, wywiad, historia wizyt |
 | `/admin/services` | admin | tabela usług + modal |
 | `/admin/hours` | admin | 7 wierszy: dzień, otwarte?, od, do + podgląd tygodnia na żywo i zasady |
-| `/admin/users` | admin | lista kont + modal nowego konta, zmiana roli, dezaktywacja |
+| `/admin/users` | admin | lista kont + modal nowego konta, zmiana roli, dezaktywacja, usuwanie |
 
 Wszystkie formularze dodawania i edycji (wizyta, klient, usługa, konto) to okna modalne o jednym wyglądzie (`src/utils/modal.ts`).
 
@@ -173,14 +174,14 @@ docs/
 ```
 
 ### Wolne sloty
-`computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty (`src/api/errors.ts`). Dodatkowo: `23503` → klient z wizytami, `23505` na `services_name_unique` → nazwa usługi zajęta, `42501` → brak uprawnień. UPDATE lub DELETE, którego RLS nie przepuściło, nie daje błędu, tylko 0 zmienionych wierszy, więc warstwa `src/api` traktuje 0 wierszy jako brak uprawnień. Wylogowanie w innej karcie albo nieudane odświeżenie sesji (`SIGNED_OUT` z `onAuthStateChange`) przenosi na ekran logowania.
+`computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty (`src/api/errors.ts`). Dodatkowo: `23503` → klient albo usługa z wizytami, `23505` na `services_name_unique` → nazwa usługi zajęta, `42501` → brak uprawnień. UPDATE lub DELETE, którego RLS nie przepuściło, nie daje błędu, tylko 0 zmienionych wierszy, więc warstwa `src/api` traktuje 0 wierszy jako brak uprawnień. Wylogowanie w innej karcie albo nieudane odświeżenie sesji (`SIGNED_OUT` z `onAuthStateChange`) przenosi na ekran logowania.
 
 ## 5. Weryfikacja
 Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyjne. Każdą user story sprawdzamy ręcznie na lokalnym Supabase według kryteriów akceptacji. Kluczowe scenariusze:
 - dwie wizyty w tym samym terminie z dwóch kart przeglądarki: druga dostaje „Termin jest już zajęty”, wizyty stykające się (10:00–11:00 i 11:00) przechodzą,
 - anulowanie zwalnia termin, wizyty poza godzinami pracy i w przeszłości są odrzucane,
 - RLS: zapytanie do API kluczem anon (bez logowania) nie zwraca klientów ani wywiadu, pracownik nie zmieni usług ani swojej roli, dezaktywowany pracownik traci dostęp,
-- Edge Function: bez sesji `401`, pracownik `403`, ochrona ostatniego admina.
+- Edge Function: bez sesji `401`, pracownik `403`, ochrona ostatniego admina, usunięcie konta z historią odrzucone.
 
 **Co dodalibyśmy produkcyjnie:** testy bazy w pgTAP (constraint, trigger, RLS), testy jednostkowe `computeFreeSlots` (zwłaszcza zmiana czasu), testy integracyjne Edge Function i kilka testów E2E kluczowych ścieżek w CI.
 

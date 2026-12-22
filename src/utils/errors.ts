@@ -7,6 +7,7 @@ export type ApiErrorCode =
   | 'in_past'
   | 'service_inactive'
   | 'service_name_taken'
+  | 'service_in_use'
   | 'cancelled_locked'
   | 'past_locked'
   | 'invalid_start'
@@ -14,6 +15,7 @@ export type ApiErrorCode =
   | 'invalid_credentials'
   | 'email_taken'
   | 'last_admin'
+  | 'account_in_use'
   | 'forbidden'
   | 'unknown'
 
@@ -24,13 +26,18 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   in_past: 'Nie można umówić wizyty w przeszłości.',
   service_inactive: 'Ta usługa jest wyłączona i nie można jej już wybrać.',
   service_name_taken: 'Usługa o tej nazwie już istnieje.',
+  service_in_use:
+    'Nie można usunąć usługi, która ma wizyty (także anulowane). Możesz ją wyłączyć w edycji.',
   cancelled_locked: 'Anulowanej wizyty nie można edytować.',
   past_locked: 'Wizyty, która już się odbyła, nie można zmienić ani anulować.',
   invalid_start: 'Wizyta musi się zaczynać o pełnym kwadransie (np. 10:00, 10:15).',
   client_has_appointments: 'Nie można usunąć klienta, który ma wizyty (także anulowane).',
   invalid_credentials: 'Nieprawidłowy e-mail lub hasło.',
   email_taken: 'Konto z tym adresem e-mail już istnieje.',
-  last_admin: 'Nie możesz odebrać sobie roli administratora ani dezaktywować własnego konta.',
+  last_admin:
+    'Nie możesz odebrać sobie roli administratora ani dezaktywować lub usunąć własnego konta.',
+  account_in_use:
+    'Nie można usunąć konta, które jest zapisane w historii wizyt lub wywiadów. Możesz je dezaktywować.',
   forbidden: 'Brak uprawnień do tej operacji.',
   unknown: 'Coś poszło nie tak. Spróbuj ponownie.',
 }

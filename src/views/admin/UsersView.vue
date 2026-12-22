@@ -3,8 +3,8 @@
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Konta</h1>
       <div class="text-base text-muted">
-        Konta pracowników i administratorów. Kont nie usuwamy, bo są podpięte pod historię wizyt,
-        tylko dezaktywujemy.
+        Konta pracowników i administratorów. Konto zapisane w historii wizyt można tylko
+        dezaktywować.
       </div>
     </div>
     <button type="button" class="btn btn-primary" @click="dialog = true">+ Nowe konto</button>
@@ -48,27 +48,45 @@
           </td>
           <td>{{ u.lastSignInAt ? formatDateTime(u.lastSignInAt) : '—' }}</td>
           <td class="text-right">
-            <button
-              v-if="u.id !== me?.id"
-              type="button"
-              class="btn btn-sm"
-              :class="u.isActive ? 'btn-danger' : 'btn-outline'"
-              :disabled="busyId === u.id"
-              @click="patch(u, { isActive: !u.isActive })"
-            >
-              {{ u.isActive ? 'Dezaktywuj' : 'Aktywuj' }}
-            </button>
+            <div v-if="u.id !== me?.id" class="flex justify-end gap-2">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                :disabled="busyId === u.id"
+                @click="patch(u, { isActive: !u.isActive })"
+              >
+                {{ u.isActive ? 'Dezaktywuj' : 'Aktywuj' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                :disabled="busyId === u.id"
+                :aria-label="'Usuń konto: ' + u.fullName"
+                @click="askDelete(u)"
+              >
+                Usuń
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
   <p class="m-0 text-note text-muted">
-    Nie możesz odebrać sobie roli ani dezaktywować własnego konta, więc w systemie zawsze jest
-    administrator. Dezaktywowana osoba od razu traci dostęp.
+    Nie możesz odebrać sobie roli ani dezaktywować lub usunąć własnego konta, więc w systemie zawsze
+    jest administrator. Osoba z dezaktywowanym lub usuniętym kontem od razu traci dostęp.
   </p>
 
   <UserFormDialog v-model:open="dialog" @saved="onCreated" />
+  <ConfirmDialog
+    v-model:open="confirmDelete"
+    title="Usunąć konto?"
+    :message="`Konto ${toDelete?.fullName} (${toDelete?.email}) zostanie trwale usunięte. Ta osoba nie będzie mogła się zalogować.`"
+    confirm-label="Tak, usuń konto"
+    danger
+    :busy="deleting"
+    @confirm="remove"
+  />
 </template>
 
 <script setup lang="ts">
@@ -76,6 +94,7 @@ import { onMounted, ref } from 'vue'
 import * as api from '@/api'
 import type { StaffAccount, Role } from '@/types/domain'
 import { useAuth } from '@/composables/useAuth'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UserFormDialog from '@/components/UserFormDialog.vue'
 import { formatDateTime } from '@/utils/dates'
 import { errorMessage } from '@/utils/errors'
@@ -85,6 +104,9 @@ const { user: me } = useAuth()
 const users = ref<StaffAccount[]>([])
 const dialog = ref(false)
 const busyId = ref<string | null>(null)
+const toDelete = ref<StaffAccount | null>(null)
+const confirmDelete = ref(false)
+const deleting = ref(false)
 
 async function load() {
   users.value = await api.listAccounts()
@@ -109,6 +131,25 @@ async function patch(u: StaffAccount, change: { role?: Role; isActive?: boolean 
     toast.add({ title: errorMessage(e), color: 'error' })
   } finally {
     busyId.value = null
+    await load()
+  }
+}
+
+function askDelete(item: StaffAccount) {
+  toDelete.value = item
+  confirmDelete.value = true
+}
+async function remove() {
+  if (!toDelete.value) return
+  deleting.value = true
+  try {
+    await api.deleteUser(toDelete.value.id)
+    toast.add({ title: 'Usunięto konto', color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    deleting.value = false
+    confirmDelete.value = false
     await load()
   }
 }

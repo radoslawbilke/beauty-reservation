@@ -23,9 +23,9 @@ Jako użytkownik loguję się e-mailem i hasłem, żeby dostać się do aplikacj
 - AC3: Wylogowanie czyści sesję.
 
 ### US-02 Zarządzanie usługami (admin)
-Jako administrator dodaję, edytuję i dezaktywuję usługi (nazwa, czas trwania, cena).
+Jako administrator dodaję, edytuję, dezaktywuję i usuwam usługi (nazwa, czas trwania, cena).
 - AC1: Nazwa jest wymagana. Czas trwania to wielokrotność 15 min (od 15 do 480). Cena ≥ 0 PLN z 2 miejscami po przecinku.
-- AC2: Usługa używana w wizytach nie jest kasowana, tylko dezaktywowana (`is_active = false`). Historia wizyt zostaje.
+- AC2: Usunąć można tylko usługę bez wizyt (także anulowanych), po potwierdzeniu. Usługę z wizytami można tylko dezaktywować (`is_active = false`), a próba usunięcia pokazuje komunikat z wyjaśnieniem. Historia wizyt zostaje.
 - AC3: Pracownik widzi listę usług, ale nie może jej zmieniać (wymuszone w bazie przez RLS, nie tylko w UI).
 
 ### US-03 Godziny pracy (admin)
@@ -75,12 +75,13 @@ Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywia
 - AC6: Usunąć klienta może tylko admin i tylko wtedy, gdy klient nie ma żadnych wizyt (także anulowanych). Usunięcie kasuje też jego wywiad. Klienta z wizytami nie da się usunąć, a UI pokazuje komunikat z wyjaśnieniem.
 
 ### US-09 Konta pracowników (admin)
-Jako administrator zakładam konta pracowników, zmieniam ich role i dezaktywuję konta, żeby nie robić tego w panelu Supabase.
+Jako administrator zakładam konta pracowników, zmieniam ich role, dezaktywuję i usuwam konta, żeby nie robić tego w panelu Supabase.
 - AC1: Lista kont pokazuje imię i nazwisko, e-mail, rolę, status (aktywne/nieaktywne) i datę ostatniego logowania.
 - AC2: Nowe konto: e-mail (unikalny), imię i nazwisko, rola, hasło tymczasowe (min. 8 znaków), które admin przekazuje pracownikowi. Wysyłki e-maili nie ma.
-- AC3: Admin zmienia rolę (pracownik ↔ admin) oraz dezaktywuje i ponownie aktywuje konto. Dezaktywowany użytkownik nie może się zalogować i od razu traci dostęp do danych, nawet z aktywną sesją. Kont nie usuwamy, bo są podpięte pod historię wizyt.
-- AC4: Admin nie może odebrać roli ani dezaktywować samego siebie, więc w systemie zawsze jest aktywny administrator.
+- AC3: Admin zmienia rolę (pracownik ↔ admin) oraz dezaktywuje i ponownie aktywuje konto. Dezaktywowany użytkownik nie może się zalogować i od razu traci dostęp do danych, nawet z aktywną sesją.
+- AC4: Admin nie może odebrać roli, dezaktywować ani usunąć samego siebie, więc w systemie zawsze jest aktywny administrator.
 - AC5: Operacje wykonuje serwer (Edge Function), a klucz `service_role` nigdy nie trafia do przeglądarki. Wywołanie bez sesji kończy się błędem `401`, a przez pracownika błędem `403`.
+- AC6: Usunąć można tylko konto bez historii, czyli niezapisane przy żadnej wizycie ani wywiadzie (kto utworzył lub zmienił), po potwierdzeniu. Konto z historią można tylko dezaktywować, a próba usunięcia pokazuje komunikat z wyjaśnieniem.
 
 ## 4. Macierz uprawnień
 | Zasób | Admin | Pracownik | Anon |
@@ -90,7 +91,7 @@ Jako administrator zakładam konta pracowników, zmieniam ich role i dezaktywuj�
 | Klienci + wywiad | CRUD | odczyt, dodanie, edycja | ✗ |
 | Wizyty | odczyt, dodanie, edycja, anulowanie | odczyt, dodanie, edycja, anulowanie | ✗ |
 | Profile / role | odczyt wszystkich | odczyt (imię i rola, np. przy wizycie) | ✗ |
-| Konta pracowników | zakładanie, zmiana roli, (de)aktywacja (przez Edge Function) | ✗ | ✗ |
+| Konta pracowników | zakładanie, zmiana roli, (de)aktywacja, usuwanie kont bez historii (przez Edge Function) | ✗ | ✗ |
 
 ## 5. Wymagania niefunkcjonalne
 - **Bezpieczeństwo:** autoryzacja wymuszona w Postgresie (RLS) jako jedyne źródło prawdy, guardy tras w UI to tylko wygoda. Klucz `service_role` istnieje wyłącznie po stronie serwera (Edge Function) i nigdy nie trafia do przeglądarki.
@@ -101,4 +102,4 @@ Jako administrator zakładam konta pracowników, zmieniam ich role i dezaktywuj�
 - **Jakość:** TypeScript strict, lint i typecheck. Testów automatycznych świadomie nie piszemy (krótkie zadanie rekrutacyjne), a każdą user story sprawdzamy ręcznie według kryteriów akceptacji.
 
 ## 6. Poza zakresem (świadomie)
-Wielu pracowników jako osobne zasoby, przerwy w ciągu dnia i dni wolne/święta, powiadomienia SMS/e-mail, rezerwacja przez klienta, płatności, usuwanie kont, reset hasła i zaproszenia e-mailem.
+Wielu pracowników jako osobne zasoby, przerwy w ciągu dnia i dni wolne/święta, powiadomienia SMS/e-mail, rezerwacja przez klienta, płatności, reset hasła i zaproszenia e-mailem.

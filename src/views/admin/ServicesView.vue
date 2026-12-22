@@ -32,9 +32,19 @@
             </span>
           </td>
           <td class="text-right">
-            <button type="button" class="btn btn-outline btn-sm" @click="openEdit(s)">
-              Edytuj
-            </button>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="btn btn-outline btn-sm" @click="openEdit(s)">
+                Edytuj
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                :aria-label="'Usuń usługę: ' + s.name"
+                @click="askDelete(s)"
+              >
+                Usuń
+              </button>
+            </div>
           </td>
         </tr>
         <tr v-if="!services.length">
@@ -44,24 +54,38 @@
     </table>
   </div>
   <p class="m-0 text-note text-muted">
-    Usług użytych w wizytach nie usuwamy, tylko wyłączamy. Zmiana ceny nie zmienia ceny już
-    umówionych wizyt.
+    Usunąć można tylko usługę bez wizyt (anulowane też się liczą), pozostałe można wyłączyć. Zmiana
+    ceny nie zmienia ceny już umówionych wizyt.
   </p>
 
   <ServiceFormDialog v-model:open="dialog" :service="editing" @saved="onSaved" />
+  <ConfirmDialog
+    v-model:open="confirmDelete"
+    title="Usunąć usługę?"
+    :message="`Usługa „${toDelete?.name}” zostanie trwale usunięta z cennika.`"
+    confirm-label="Tak, usuń usługę"
+    danger
+    :busy="deleting"
+    @confirm="remove"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import * as api from '@/api'
 import type { Service } from '@/types/domain'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ServiceFormDialog from '@/components/ServiceFormDialog.vue'
+import { errorMessage } from '@/utils/errors'
 import { formatPrice } from '@/utils/money'
 
 const toast = useToast()
 const services = ref<Service[]>([])
 const dialog = ref(false)
 const editing = ref<Service | null>(null)
+const toDelete = ref<Service | null>(null)
+const confirmDelete = ref(false)
+const deleting = ref(false)
 
 async function load() {
   services.value = await api.listServices()
@@ -81,5 +105,24 @@ function openEdit(s: Service) {
 async function onSaved() {
   toast.add({ title: editing.value ? 'Zapisano usługę' : 'Dodano usługę', color: 'success' })
   await load()
+}
+
+function askDelete(item: Service) {
+  toDelete.value = item
+  confirmDelete.value = true
+}
+async function remove() {
+  if (!toDelete.value) return
+  deleting.value = true
+  try {
+    await api.deleteService(toDelete.value.id)
+    toast.add({ title: 'Usunięto usługę', color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    deleting.value = false
+    confirmDelete.value = false
+    await load()
+  }
 }
 </script>

@@ -5,7 +5,7 @@ import { ApiError, isApiErrorCode } from '@/utils/errors'
  * Błąd z bazy (PostgREST) → ApiError z kodem domenowym.
  * - 23P01 exclusion violation: constraint appointments_no_overlap (termin zajęty)
  * - P0001 wyjątek z triggera: kod domenowy w treści (in_past, outside_hours, …)
- * - 23503 FK restrict: klient z wizytami
+ * - 23503 FK restrict: klient albo usługa z wizytami
  * - 23505 unique: nazwa usługi
  * - 42501 / PGRST301: brak uprawnień albo wygasła sesja
  */
@@ -16,7 +16,11 @@ export function fromPostgrest(error: PostgrestError): ApiError {
     case 'P0001':
       return new ApiError(isApiErrorCode(error.message) ? error.message : 'unknown')
     case '23503':
-      return new ApiError('client_has_appointments')
+      return new ApiError(
+        error.message.includes('appointments_service_id_fkey')
+          ? 'service_in_use'
+          : 'client_has_appointments',
+      )
     case '23505':
       return new ApiError(
         error.message.includes('services_name_unique') ? 'service_name_taken' : 'unknown',
