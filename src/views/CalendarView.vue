@@ -141,7 +141,7 @@
         ></div>
         <div
           v-if="isToday(d) && pastUntil(d) > gridStart && pastUntil(d) < gridEnd"
-          class="pointer-events-none absolute inset-x-0 z-3 h-0.5 bg-gold-500"
+          class="pointer-events-none absolute inset-x-0 z-1 h-0.5 bg-gold-500"
           :style="{ top: px(pastUntil(d) - gridStart) - 1 + 'px' }"
           aria-hidden="true"
         ></div>

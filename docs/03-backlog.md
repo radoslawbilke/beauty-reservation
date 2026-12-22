@@ -51,7 +51,7 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T5.2** Supabase Cloud (region EU): migracje (`db push`), deploy Edge Function (`functions deploy admin-users`), seed i konta demo (`seed-demo.ts`), wyłączona rejestracja publiczna. **S**
 - [x] **T5.3** Deploy SPA na Vercel: build statyczny, rewrite tras do `index.html`, zmienne `VITE_*`, sprawdzenie na produkcji. **S**
 - [x] **T5.4** README: link do demo, loginy (hasła przekazywane osobno), instrukcja uruchomienia i wdrożenia. **S**
-- [ ] **T5.5** Przegląd końcowy: każda user story sprawdzona ręcznie z kryteriami akceptacji (w tym próba podwójnej rezerwacji z dwóch kart przeglądarki), przegląd bezpieczeństwa (RLS, Edge Function, `service_role` tylko po stronie serwera, brak sekretów w repo i w bundlu). **M**
+- [x] **T5.5** Przegląd końcowy: każda user story sprawdzona ręcznie z kryteriami akceptacji (w tym próba podwójnej rezerwacji z dwóch kart przeglądarki), przegląd bezpieczeństwa (RLS, Edge Function, `service_role` tylko po stronie serwera, brak sekretów w repo i w bundlu). **M**
 
 ---
 

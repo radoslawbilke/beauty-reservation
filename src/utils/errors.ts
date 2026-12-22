@@ -8,6 +8,8 @@ export type ApiErrorCode =
   | 'service_inactive'
   | 'service_name_taken'
   | 'cancelled_locked'
+  | 'past_locked'
+  | 'invalid_start'
   | 'client_has_appointments'
   | 'invalid_credentials'
   | 'email_taken'
@@ -23,6 +25,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   service_inactive: 'Ta usługa jest wyłączona i nie można jej już wybrać.',
   service_name_taken: 'Usługa o tej nazwie już istnieje.',
   cancelled_locked: 'Anulowanej wizyty nie można edytować.',
+  past_locked: 'Wizyty, która już się odbyła, nie można zmienić ani anulować.',
+  invalid_start: 'Wizyta musi się zaczynać o pełnym kwadransie (np. 10:00, 10:15).',
   client_has_appointments: 'Nie można usunąć klienta, który ma wizyty (także anulowane).',
   invalid_credentials: 'Nieprawidłowy e-mail lub hasło.',
   email_taken: 'Konto z tym adresem e-mail już istnieje.',

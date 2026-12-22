@@ -42,7 +42,7 @@ Jako pracownik widzę kalendarz tygodniowy z wizytami i godzinami pracy.
 ### US-05 Dodanie rezerwacji
 Jako pracownik dodaję rezerwację klienta na wolny termin.
 - AC1: Wybieram klienta (wyszukiwarka albo szybkie dodanie nowego), usługę i godzinę startu. Koniec liczy się z czasu trwania usługi.
-- AC2: Formularz podpowiada tylko wolne sloty (krok 15 min), w których cała usługa mieści się w godzinach pracy.
+- AC2: Formularz podpowiada tylko wolne sloty (krok 15 min, wymuszony też w bazie), w których cała usługa mieści się w godzinach pracy.
 - AC3: Nie można rezerwować w przeszłości.
 
 ### US-06 Brak podwójnej rezerwacji (wymaganie krytyczne)
@@ -56,7 +56,7 @@ Jako pracownik edytuję (klient, usługa, termin, notatka) i anuluję wizyty.
 - AC2: Anulowanie zmienia status na `cancelled` i podaje opcjonalny powód. Rekord nie jest kasowany, a termin od razu się zwalnia.
 - AC3: Anulowanej wizyty nie da się edytować.
 - AC4: Zapisujemy, kto i kiedy utworzył lub ostatnio zmienił wizytę.
-- AC5: Anulowanie wymaga potwierdzenia w osobnym oknie, bo nie da się go cofnąć. Wizyty, które już się odbyły, są tylko do podglądu.
+- AC5: Anulowanie wymaga potwierdzenia w osobnym oknie, bo nie da się go cofnąć. Wizyty, które już się odbyły, są tylko do podglądu (pilnuje tego też baza).
 
 ### US-08 Karta klienta
 Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywiadem zdrowotnym.
