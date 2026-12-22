@@ -72,7 +72,10 @@ router.beforeEach(async (to) => {
   const { load, isAdmin } = useAuth()
   const user = await load()
   if (to.meta.public) return user ? { name: 'calendar' } : true
-  if (!user) return { name: 'login', query: { redirect: to.fullPath } }
+  if (!user) {
+    // kalendarz i tak otwiera się po zalogowaniu, więc nie zapisujemy go w adresie
+    return { name: 'login', query: to.name === 'calendar' ? {} : { redirect: to.fullPath } }
+  }
   if (to.meta.requiresAdmin && !isAdmin.value) return { name: 'calendar' }
   return true
 })
