@@ -1,7 +1,7 @@
 // Edge Function admin-users: konta pracowników. Jedyne miejsce z kluczem service_role
 // (Supabase wstrzykuje go jako zmienną środowiskową; nie ma go w repo ani we froncie).
 //
-//   GET    → lista kont (profil + e-mail i ostatnie logowanie z Auth)
+//   GET    → lista kont (profil + e-mail i ostatnie logowanie z Auth + czy ma historię)
 //   POST   { email, fullName, role, password } → nowe konto
 //   PATCH  { id, role?, isActive? }             → zmiana roli albo (de)aktywacja
 //   DELETE { id }                               → usunięcie konta bez historii
@@ -43,6 +43,11 @@ const admin = createClient(
 )
 
 type ProfileRow = { id: string; full_name: string; role: 'admin' | 'employee'; is_active: boolean }
+type ProfileWithHistory = ProfileRow & {
+  created: unknown[]
+  updated: unknown[]
+  questionnaires: unknown[]
+}
 
 const toAccount = (p: ProfileRow, u?: User) => ({
   id: p.id,
@@ -65,13 +70,24 @@ async function caller(req: Request): Promise<ProfileRow | 401 | 403> {
 
 async function listAccounts() {
   const [{ data: profiles, error }, { data: auth, error: authError }] = await Promise.all([
-    admin.from('profiles').select('*'),
+    // osadzone relacje: po jednym wierszu wystarczy, żeby wiedzieć, czy konto ma historię
+    admin
+      .from('profiles')
+      .select(
+        '*, created:appointments!appointments_created_by_fkey(id), updated:appointments!appointments_updated_by_fkey(id), questionnaires:health_questionnaires!health_questionnaires_updated_by_fkey(client_id)',
+      )
+      .limit(1, { referencedTable: 'created' })
+      .limit(1, { referencedTable: 'updated' })
+      .limit(1, { referencedTable: 'questionnaires' }),
     admin.auth.admin.listUsers({ perPage: 1000 }),
   ])
   if (error || authError) throw error ?? authError
   const byId = new Map(auth.users.map((u) => [u.id, u]))
-  return (profiles as ProfileRow[])
-    .map((p) => toAccount(p, byId.get(p.id)))
+  return (profiles as ProfileWithHistory[])
+    .map((p) => ({
+      ...toAccount(p, byId.get(p.id)),
+      hasHistory: p.created.length + p.updated.length + p.questionnaires.length > 0,
+    }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'pl'))
 }
 

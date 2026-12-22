@@ -73,7 +73,7 @@ Każda tabela ma `created_at` i `updated_at`. `appointments` ma też `created_by
    - Dane demo zawierają wizyty z przeszłości. Regułę „nie w przeszłości” wyłącza ustawienie transakcji `app.seeding = on`. Włącza je tylko funkcja `seed_demo_appointments` z `seed.sql` (nie ma jej w migracjach), którą może wywołać wyłącznie `service_role`. Zalogowany użytkownik nie ustawi tej zmiennej przez API. Godziny pracy i nakładanie się obowiązują zawsze.
    - Obok działa mały trigger `appointments_guard`: wizyty, która już się odbyła, nie da się zmienić ani anulować (`past_locked`), a start musi wypadać w pełnym kwadransie (`invalid_start`).
 3. **Checki:** `duration_minutes between 15 and 480 and duration_minutes % 15 = 0`, `price >= 0`, `opens_at < closes_at` (albo obie godziny puste = dzień zamknięty), telefon lub e-mail u klienta, format telefonu i e-maila, limity długości tekstów. Nazwa usługi jest unikalna bez względu na wielkość liter. `updated_at` (i `updated_by` wywiadu) ustawia trigger, a nie klient. RLS jest włączone na wszystkich tabelach od pierwszej migracji, więc bez polityk baza jest zamknięta, a nie otwarta.
-4. **Usługi:** FK z `appointments` z `on delete restrict`. Usługę bez wizyt admin może usunąć, a usługę z wizytami tylko wyłączyć (`is_active`).
+4. **Usługi:** FK z `appointments` z `on delete restrict`. Usługę bez wizyt admin może usunąć, a usługę z wizytami tylko wyłączyć (`is_active`). UI blokuje wtedy przycisk, ale ostatecznie decyduje FK.
 5. **Klienci:** `appointments.client_id` ma `on delete restrict`, więc klienta z wizytami nie da się usunąć. `health_questionnaires.client_id` ma `on delete cascade`, więc wywiad znika razem z klientem.
 6. **Profile:** trigger na `auth.users` zakłada wiersz w `profiles` z imieniem i rolą z `raw_app_meta_data`. Supabase Auth zapisuje konto w dwóch krokach (INSERT, potem UPDATE z `app_metadata`), dlatego trigger działa też przy zmianie `raw_app_meta_data` i przenosi imię lub rolę tylko wtedy, gdy zmieniła się właśnie ta wartość. `app_metadata` może ustawić tylko `service_role`, więc użytkownik nie nada sobie roli sam. Konto i profil powstają atomowo. Usunięcie konta kasuje też profil (`on delete cascade`), ale tylko gdy konto nie ma historii: `created_by` i `updated_by` w wizytach oraz `updated_by` w wywiadach mają `on delete restrict`. Konto z historią można tylko dezaktywować.
 
@@ -95,7 +95,7 @@ Użytkownik nie może sam zmienić sobie roli, bo nie ma polityki UPDATE na `pro
 ### Edge Function `admin-users`
 | Metoda | Działanie |
 |---|---|
-| `GET` | lista kont: profil + e-mail i data ostatniego logowania z Auth |
+| `GET` | lista kont: profil + e-mail i data ostatniego logowania z Auth + `hasHistory` (czy konto jest zapisane przy wizycie lub wywiadzie) |
 | `POST` | załóż konto: e-mail, imię i nazwisko, rola, hasło tymczasowe |
 | `PATCH` | zmień rolę albo aktywuj/dezaktywuj konto |
 | `DELETE` | usuń konto bez historii |

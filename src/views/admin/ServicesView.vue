@@ -36,14 +36,22 @@
               <button type="button" class="btn btn-outline btn-sm" @click="openEdit(s)">
                 Edytuj
               </button>
-              <button
-                type="button"
-                class="btn btn-danger btn-sm"
-                :aria-label="'Usuń usługę: ' + s.name"
-                @click="askDelete(s)"
+              <!-- aria-disabled zamiast disabled: przycisk dalej reaguje na najechanie i fokus, więc pokazuje powód -->
+              <UTooltip
+                text="Ma wizyty, można ją tylko wyłączyć."
+                :disabled="!s.hasAppointments"
+                :delay-duration="100"
               >
-                Usuń
-              </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  :aria-disabled="s.hasAppointments"
+                  :aria-label="'Usuń usługę: ' + s.name"
+                  @click="askDelete(s)"
+                >
+                  Usuń
+                </button>
+              </UTooltip>
             </div>
           </td>
         </tr>
@@ -80,7 +88,7 @@ import { errorMessage } from '@/utils/errors'
 import { formatPrice } from '@/utils/money'
 
 const toast = useToast()
-const services = ref<Service[]>([])
+const services = ref<api.ServiceListItem[]>([])
 const dialog = ref(false)
 const editing = ref<Service | null>(null)
 const toDelete = ref<Service | null>(null)
@@ -88,7 +96,7 @@ const confirmDelete = ref(false)
 const deleting = ref(false)
 
 async function load() {
-  services.value = await api.listServices()
+  services.value = await api.listServicesWithUsage()
 }
 onMounted(load)
 
@@ -107,7 +115,8 @@ async function onSaved() {
   await load()
 }
 
-function askDelete(item: Service) {
+function askDelete(item: api.ServiceListItem) {
+  if (item.hasAppointments) return
   toDelete.value = item
   confirmDelete.value = true
 }

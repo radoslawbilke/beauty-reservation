@@ -25,7 +25,7 @@ Jako użytkownik loguję się e-mailem i hasłem, żeby dostać się do aplikacj
 ### US-02 Zarządzanie usługami (admin)
 Jako administrator dodaję, edytuję, dezaktywuję i usuwam usługi (nazwa, czas trwania, cena).
 - AC1: Nazwa jest wymagana. Czas trwania to wielokrotność 15 min (od 15 do 480). Cena ≥ 0 PLN z 2 miejscami po przecinku.
-- AC2: Usunąć można tylko usługę bez wizyt (także anulowanych), po potwierdzeniu. Usługę z wizytami można tylko dezaktywować (`is_active = false`), a próba usunięcia pokazuje komunikat z wyjaśnieniem. Historia wizyt zostaje.
+- AC2: Usunąć można tylko usługę bez wizyt (także anulowanych), po potwierdzeniu. Usługę z wizytami można tylko dezaktywować (`is_active = false`), więc przycisk „Usuń” jest przy niej nieaktywny, z powodem w dymku po najechaniu. Historia wizyt zostaje.
 - AC3: Pracownik widzi listę usług, ale nie może jej zmieniać (wymuszone w bazie przez RLS, nie tylko w UI).
 
 ### US-03 Godziny pracy (admin)
@@ -81,7 +81,7 @@ Jako administrator zakładam konta pracowników, zmieniam ich role, dezaktywuję
 - AC3: Admin zmienia rolę (pracownik ↔ admin) oraz dezaktywuje i ponownie aktywuje konto. Dezaktywowany użytkownik nie może się zalogować i od razu traci dostęp do danych, nawet z aktywną sesją.
 - AC4: Admin nie może odebrać roli, dezaktywować ani usunąć samego siebie, więc w systemie zawsze jest aktywny administrator.
 - AC5: Operacje wykonuje serwer (Edge Function), a klucz `service_role` nigdy nie trafia do przeglądarki. Wywołanie bez sesji kończy się błędem `401`, a przez pracownika błędem `403`.
-- AC6: Usunąć można tylko konto bez historii, czyli niezapisane przy żadnej wizycie ani wywiadzie (kto utworzył lub zmienił), po potwierdzeniu. Konto z historią można tylko dezaktywować, a próba usunięcia pokazuje komunikat z wyjaśnieniem.
+- AC6: Usunąć można tylko konto bez historii, czyli niezapisane przy żadnej wizycie ani wywiadzie (kto utworzył lub zmienił), po potwierdzeniu. Konto z historią można tylko dezaktywować, więc przycisk „Usuń” jest przy nim nieaktywny, z powodem w dymku po najechaniu.
 
 ## 4. Macierz uprawnień
 | Zasób | Admin | Pracownik | Anon |

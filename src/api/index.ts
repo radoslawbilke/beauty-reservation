@@ -166,6 +166,26 @@ export async function listServices(): Promise<Service[]> {
   return rows.map(toService).sort((a, b) => a.name.localeCompare(b.name, 'pl'))
 }
 
+export interface ServiceListItem extends Service {
+  hasAppointments: boolean
+}
+
+/** Cennik dla admina: dodatkowo, czy usługa ma wizyty (także anulowane), bo takiej nie da się usunąć. */
+export async function listServicesWithUsage(): Promise<ServiceListItem[]> {
+  const rows = unwrap(
+    await supabase
+      .from('services')
+      .select('*, appointments(id)')
+      .limit(1, { referencedTable: 'appointments' }), // wystarczy wiedzieć, czy jest choć jedna
+  )
+  return rows
+    .map(({ appointments, ...s }) => ({
+      ...toService(s),
+      hasAppointments: appointments.length > 0,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pl'))
+}
+
 const fromServiceInput = (s: ServiceInput) => ({
   name: s.name,
   duration_minutes: s.durationMinutes,
@@ -412,7 +432,12 @@ async function adminUsers<T>(
   return data as T
 }
 
-export const listAccounts = () => adminUsers<StaffAccount[]>('GET')
+export interface AccountListItem extends StaffAccount {
+  /** zapisane przy wizycie albo wywiadzie, więc nie da się go usunąć */
+  hasHistory: boolean
+}
+
+export const listAccounts = () => adminUsers<AccountListItem[]>('GET')
 
 export const createUser = (input: NewUserInput) => adminUsers<StaffAccount>('POST', input)
 

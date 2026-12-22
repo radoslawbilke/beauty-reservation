@@ -57,15 +57,23 @@
               >
                 {{ u.isActive ? 'Dezaktywuj' : 'Aktywuj' }}
               </button>
-              <button
-                type="button"
-                class="btn btn-danger btn-sm"
-                :disabled="busyId === u.id"
-                :aria-label="'Usuń konto: ' + u.fullName"
-                @click="askDelete(u)"
+              <!-- aria-disabled zamiast disabled: przycisk dalej reaguje na najechanie i fokus, więc pokazuje powód -->
+              <UTooltip
+                text="Ma historię, można tylko dezaktywować."
+                :disabled="!u.hasHistory"
+                :delay-duration="100"
               >
-                Usuń
-              </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  :disabled="busyId === u.id"
+                  :aria-disabled="u.hasHistory"
+                  :aria-label="'Usuń konto: ' + u.fullName"
+                  @click="askDelete(u)"
+                >
+                  Usuń
+                </button>
+              </UTooltip>
             </div>
           </td>
         </tr>
@@ -101,7 +109,7 @@ import { errorMessage } from '@/utils/errors'
 
 const toast = useToast()
 const { user: me } = useAuth()
-const users = ref<StaffAccount[]>([])
+const users = ref<api.AccountListItem[]>([])
 const dialog = ref(false)
 const busyId = ref<string | null>(null)
 const toDelete = ref<StaffAccount | null>(null)
@@ -135,7 +143,8 @@ async function patch(u: StaffAccount, change: { role?: Role; isActive?: boolean 
   }
 }
 
-function askDelete(item: StaffAccount) {
+function askDelete(item: api.AccountListItem) {
+  if (item.hasHistory) return
   toDelete.value = item
   confirmDelete.value = true
 }
