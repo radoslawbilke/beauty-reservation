@@ -185,10 +185,25 @@ Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyj
 **Co dodalibyśmy produkcyjnie:** testy bazy w pgTAP (constraint, trigger, RLS), testy jednostkowe `computeFreeSlots` (zwłaszcza zmiana czasu), testy integracyjne Edge Function i kilka testów E2E kluczowych ścieżek w CI.
 
 ## 6. Środowiska i wdrożenie
-- **Lokalnie:** `supabase start` (Docker: Postgres, Auth, PostgREST, Studio), `supabase functions serve` (Edge Function) i `npm run dev` (Vite). Migracje i seed z repo.
+- **Lokalnie:** `supabase start` (Docker: Postgres, Auth, PostgREST, Edge Function, Studio) i `npm run dev` (Vite). Migracje i seed z repo.
 - **Produkcja:**
   - Supabase Cloud: `supabase db push --remote` (migracje), `supabase functions deploy admin-users`.
   - Vercel: build `vite build` jako pliki statyczne, rewrite wszystkich tras do `index.html` (SPA), env `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Klucz publishable jest publiczny z założenia, a dostęp do danych chroni RLS.
 - **Seed:**
   - `seed.sql`: 7 usług (jedna wyłączona), godziny pon–pt 9–18 i sob 9–14, 12 fikcyjnych klientów, 10 z nich z wywiadem, oraz funkcja `seed_demo_appointments`.
   - `scripts/seed-demo.ts` (`npm run seed:demo`, a całość od zera: `npm run db:reset`): konta demo `admin@demo.local` i `pracownik@demo.local` przez Auth Admin API (imię i rola w `app_metadata`), potem wywołanie `seed_demo_appointments`: 25 wizyt względem bieżącego tygodnia, w tym historia z przeszłości i 2 anulowane, z `created_by` ustawionym na konta demo. Skrypt jest idempotentny. Lokalnie bierze adres i klucz z `supabase status`, w chmurze ze zmiennych `SUPABASE_URL` i `SUPABASE_SECRET_KEY`, a hasła z `DEMO_ADMIN_PASSWORD` i `DEMO_EMPLOYEE_PASSWORD` (tam wymagane; domyślne `demo1234` działa tylko lokalnie). Bez ręcznych wpisów do `auth.users`.
+
+### Pierwsze wdrożenie krok po kroku
+Push na `main` publikuje frontend automatycznie. Bazę i Edge Function wdraża się ręcznie. Pierwsze wdrożenie:
+
+1. **Baza i funkcja** (Supabase Cloud, włączone Data API i automatyczne nadawanie dostępu do nowych tabel):
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push --remote --include-seed   # migracje + fikcyjne dane z seed.sql (tylko za pierwszym razem)
+   npx supabase functions deploy admin-users --use-api
+   ```
+   Kolejne migracje: `npx supabase db push --remote`. Bez `--remote` komenda działa na lokalnej bazie.
+2. **Rejestracja publiczna:** wyłączona w panelu (Authentication → Sign In / Providers → Allow new users to sign up). Migracje nie przenoszą tego ustawienia z `config.jsonc`.
+3. **Konta demo i wizyty:** `npm run seed:demo` ze zmiennymi `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DEMO_ADMIN_PASSWORD` i `DEMO_EMPLOYEE_PASSWORD`. Bez własnych haseł skrypt nie uruchomi się poza lokalną bazą.
+4. **Vercel:** import repozytorium (preset Vite) i zmienne `VITE_SUPABASE_URL` oraz `VITE_SUPABASE_PUBLISHABLE_KEY`. Trasy SPA obsługuje `vercel.json`. Klucza sekretnego nie dodajemy, frontend go nie używa.
