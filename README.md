@@ -36,37 +36,7 @@ Vue 3 · Vite · TypeScript · Vue Router · Nuxt UI · Zod · Supabase (Postgre
 | [docs/01-requirements.md](docs/01-requirements.md) | role, user stories, kryteria akceptacji, macierz uprawnień, NFR, zakres                                                                           |
 | [docs/02-architecture.md](docs/02-architecture.md) | architektura i uzasadnienie stacku, model danych (ERD), reguły w bazie (m.in. blokada podwójnych rezerwacji), RLS, ekrany, weryfikacja, wdrożenie |
 | [docs/03-backlog.md](docs/03-backlog.md)           | zadania w kolejności realizacji, Definition of Done, kamienie milowe                                                                              |
-
-## Uruchomienie lokalne
-
-### Wymagania
-
-- Node.js 22.18+ albo 24.12+, npm
-- Docker (dla lokalnego Supabase)
-- Supabase CLI instaluje się z projektem (`npm install`), osobna instalacja nie jest potrzebna
-
-### Kroki
-
-```bash
-git clone https://github.com/radoslawbilke/beauty-reservation.git && cd beauty-reservation
-npm install
-npx supabase start          # lokalny Supabase w Dockerze (razem z Edge Function admin-users)
-npm run db:reset            # migracje + seed.sql + konta demo i wizyty (scripts/seed-demo.ts)
-cp .env.example .env        # domyślne wartości lokalne; w razie różnic wpisz te z `npx supabase status`
-npm run dev                 # http://localhost:5173
-```
-
-Podgląd bazy: Supabase Studio na http://127.0.0.1:54323 (tabele, SQL, konta) albo dowolny klient Postgres pod `postgresql://postgres:postgres@127.0.0.1:54322/postgres` (lokalne dane deweloperskie).
-
-`npm run db:reset` w każdej chwili przywraca bazę do stanu demo. Wizyty demo układają się wtedy względem bieżącego tygodnia.
-
-### Kontrola jakości
-
-```bash
-npm run lint && npm run typecheck && npm run build
-```
-
-Testów automatycznych świadomie nie ma - krótkie zadanie.
+| [docs/04-local-start.md](docs/04-local-start.md)   | uruchomienie na własnym komputerze: wymagania, kroki, dane demo, kontrola jakości                                                                 |
 
 ## Wdrożenie
 
@@ -74,6 +44,7 @@ Frontend publikuje Vercel, automatycznie po każdym pushu na `main`. Baza, Auth 
 
 ## Decyzje i ograniczenia
 
+- Testów automatycznych świadomie nie ma - krótkie zadanie.
 - Jeden gabinet jako jeden zasób, więc wizyty nie mogą się nakładać globalnie.
 - Każdy dzień ma jeden przedział godzin pracy. Przerw, świąt i dni wolnych nie obsługujemy.
 - Anulowanie nie kasuje wizyty, tylko zmienia jej status i zwalnia termin.
