@@ -159,7 +159,7 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 src/
   views/ components/ composables/ layouts/
   router/index.ts         # trasy + guardy (auth, admin)
-  api/                    # warstwa danych na supabase-js (index.ts) + mapowanie błędów (errors.ts)
+  api/                    # warstwa danych na supabase-js: plik na obszar (clients.ts, appointments.ts…) + mapowanie błędów (errors.ts)
   lib/supabase.ts         # klient supabase-js (klucz publishable)
   utils/slots.ts          # czysta funkcja: wolne sloty
   utils/schemas.ts        # Zod: walidacja formularzy
