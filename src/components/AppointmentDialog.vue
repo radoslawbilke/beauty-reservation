@@ -226,6 +226,7 @@ import {
   toDateKey,
 } from '@/utils/dates'
 import { formatPrice } from '@/utils/money'
+import { clientNameById, fullName } from '@/utils/names'
 import { ApiError, errorMessage } from '@/utils/errors'
 import { modalClose, modalUi } from '@/utils/modal'
 
@@ -291,7 +292,7 @@ const serviceOptions = computed(() =>
 )
 const clientItems = computed(() =>
   clients.value.map((c) => ({
-    label: [`${c.firstName} ${c.lastName}`, c.phone || c.email].filter(Boolean).join(' · '),
+    label: [fullName(c), c.phone || c.email].filter(Boolean).join(' · '),
     value: c.id,
   })),
 )
@@ -412,8 +413,7 @@ async function save() {
 }
 
 const cancelMessage = computed(() => {
-  const who = clients.value.find((c) => c.id === clientId.value)
-  const name = who ? `${who.firstName} ${who.lastName}` : 'klienta'
+  const name = clientNameById(clients.value, clientId.value) || 'klienta'
   return `Wizyta: ${name}, ${summary.value}. Termin od razu się zwolni, a anulowanej wizyty nie da się już edytować ani przywrócić.`
 })
 

@@ -162,6 +162,7 @@ src/
   api/                    # warstwa danych na supabase-js: plik na obszar (clients.ts, appointments.ts…) + mapowanie błędów (errors.ts)
   lib/supabase.ts         # klient supabase-js (klucz publishable)
   utils/slots.ts          # czysta funkcja: wolne sloty
+  utils/names.ts          # nazwa usługi i klienta po id
   utils/schemas.ts        # Zod: walidacja formularzy
   utils/errors.ts         # ApiError i polskie komunikaty błędów
   types/domain.ts         # model domenowy frontu

@@ -176,6 +176,7 @@ import {
   weekday,
 } from '@/utils/dates'
 import { errorMessage } from '@/utils/errors'
+import { clientNameById, serviceNameById } from '@/utils/names'
 
 interface Row {
   weekday: number
@@ -279,18 +280,8 @@ const totals = computed(() => {
 const short = (t: string) => t.replace(/^0/, '')
 
 const describe = (a: Appointment) => {
-  const svc = services.value.find((s) => s.id === a.serviceId)?.name ?? ''
-  const c = clients.value.find((x) => x.id === a.clientId)
-  return `${formatShortDay(a.startAt)}, ${formatSpan(a.startAt, a.endAt)}, ${svc}${c ? ` (${c.firstName} ${c.lastName})` : ''}`
+  const service = serviceNameById(services.value, a.serviceId)
+  const client = clientNameById(clients.value, a.clientId)
+  return `${formatShortDay(a.startAt)}, ${formatSpan(a.startAt, a.endAt)}, ${service}${client ? ` (${client})` : ''}`
 }
 </script>
-
-<style scoped>
-.hatch {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-hatch) 0 6px,
-    var(--color-line) 6px 12px
-  );
-}
-</style>

@@ -229,6 +229,7 @@ import {
   toDateKey,
   weekday,
 } from '@/utils/dates'
+import { clientNameById, serviceNameById } from '@/utils/names'
 
 const HOUR_PX = 56
 const toast = useToast()
@@ -312,11 +313,8 @@ function hoursFor(day: Date) {
   return { open: timeToMinutes(wh.opensAt), close: timeToMinutes(wh.closesAt) }
 }
 
-const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
-const clientName = (id: string) => {
-  const c = clients.value.find((x) => x.id === id)
-  return c ? `${c.firstName} ${c.lastName}` : ''
-}
+const serviceName = (id: string) => serviceNameById(services.value, id)
+const clientName = (id: string) => clientNameById(clients.value, id)
 
 /**
  * Bloki wizyt jednego dnia. Aktywne wizyty nigdy się nie nakładają (pilnuje tego baza),
@@ -447,13 +445,6 @@ const isToday = (d: Date) => sameDay(d, now.value)
 </script>
 
 <style scoped>
-.hatch {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-hatch) 0 8px,
-    var(--color-line) 8px 16px
-  );
-}
 /* przeszłość: półprzezroczysta szarość, wizyty pod spodem dalej widać */
 .past {
   background: color-mix(in srgb, var(--color-line) 55%, transparent);

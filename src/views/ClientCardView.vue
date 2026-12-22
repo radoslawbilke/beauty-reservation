@@ -98,7 +98,7 @@
     <ConfirmDialog
       v-model:open="confirmDelete"
       title="Usunąć klienta?"
-      :message="`Karta klienta ${client.firstName} ${client.lastName} i jego wywiad zdrowotny zostaną trwale usunięte.`"
+      :message="`Karta klienta ${fullName(client)} i jego wywiad zdrowotny zostaną trwale usunięte.`"
       confirm-label="Tak, usuń klienta"
       danger
       :busy="deleting"
@@ -125,6 +125,7 @@ import AppointmentDialog from '@/components/AppointmentDialog.vue'
 import QuestionnaireSection from '@/components/QuestionnaireSection.vue'
 import { formatDate, formatSpan } from '@/utils/dates'
 import { formatPrice } from '@/utils/money'
+import { fullName, serviceNameById } from '@/utils/names'
 import { errorMessage } from '@/utils/errors'
 
 const props = defineProps<{ id: string }>()
@@ -163,7 +164,7 @@ async function load() {
 onMounted(load)
 watch(() => props.id, load)
 
-const serviceName = (id: string) => services.value.find((s) => s.id === id)?.name ?? '—'
+const serviceName = (id: string) => serviceNameById(services.value, id)
 const canDelete = computed(() => isAdmin.value && appointments.value.length === 0)
 
 function status(a: Appointment) {

@@ -126,16 +126,6 @@
   }
 }
 
-/* Etykiety sekcji: złote wersaliki z rozstrzeleniem */
-@utility label-caps {
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.25em;
-  color: var(--color-gold-700);
-}
-
 /* ---------- Układ ----------
    Menu i treść, kolumny paneli: elementy stoją obok siebie, a gdy się nie mieszczą,
    zawijają się pod siebie (flex-wrap). Duży flex-grow kolumny głównej sprawia,
@@ -354,6 +344,15 @@
     border-radius: var(--radius-lg);
     background: white;
     border: 1px solid var(--color-line);
+  }
+
+  /* kreskowanie „poza godzinami pracy” */
+  .hatch {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-hatch) 0 8px,
+      var(--color-line) 8px 16px
+    );
   }
 
   .page-title {
