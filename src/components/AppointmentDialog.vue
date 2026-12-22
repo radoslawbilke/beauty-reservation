@@ -142,10 +142,10 @@
             <RouterLink
               v-if="clientId"
               :to="{ name: 'client', params: { id: clientId } }"
+              target="_blank"
               class="text-body text-gold-700 hover:text-ink"
-              @click="open = false"
             >
-              Otwórz kartę klienta →
+              Otwórz kartę klienta ↗<span class="sr-only"> (w nowej karcie)</span>
             </RouterLink>
           </div>
 
