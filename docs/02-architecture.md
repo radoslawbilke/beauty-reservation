@@ -17,7 +17,7 @@ flowchart LR
   - **Postgres 15+ i PostgREST.** PostgREST wystawia REST API na podstawie schematu bazy, a uprawnienia (RLS) i reguły biznesowe (constrainty, triggery) egzekwuje Postgres. To jest nasz backend dla całego CRUD-a.
   - **Auth** (e-mail + hasło, rejestracja publiczna wyłączona).
   - **Edge Function `admin-users`** (TypeScript, Deno) do operacji, które wymagają klucza `service_role`: zakładanie kont pracowników, zmiana roli, dezaktywacja.
-- **Hosting:** Vercel (pliki statyczne SPA) + Supabase Cloud (baza, Auth, Edge Functions). Na razie wszystko działa lokalnie.
+- **Hosting:** Vercel (pliki statyczne SPA) + Supabase Cloud (baza, Auth, Edge Functions). Do pracy lokalnej służy Supabase w Dockerze.
 
 ### Dlaczego taki stack
 - **Supabase** daje gotowe Auth, hostowanego Postgresa, migracje i funkcje serverless, więc czas idzie na logikę domenową, a nie na infrastrukturę.
@@ -186,8 +186,8 @@ Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyj
 ## 6. Środowiska i wdrożenie
 - **Lokalnie:** `supabase start` (Docker: Postgres, Auth, PostgREST, Studio), `supabase functions serve` (Edge Function) i `npm run dev` (Vite). Migracje i seed z repo.
 - **Produkcja:**
-  - Supabase Cloud: `supabase db push` (migracje), `supabase functions deploy admin-users`.
+  - Supabase Cloud: `supabase db push --remote` (migracje), `supabase functions deploy admin-users`.
   - Vercel: build `vite build` jako pliki statyczne, rewrite wszystkich tras do `index.html` (SPA), env `VITE_SUPABASE_URL` i `VITE_SUPABASE_PUBLISHABLE_KEY`. Klucz publishable jest publiczny z założenia, a dostęp do danych chroni RLS.
 - **Seed:**
   - `seed.sql`: 7 usług (jedna wyłączona), godziny pon–pt 9–18 i sob 9–14, 12 fikcyjnych klientów, 10 z nich z wywiadem, oraz funkcja `seed_demo_appointments`.
-  - `scripts/seed-demo.ts` (`npm run seed:demo`, a całość od zera: `npm run db:reset`): konta demo `admin@demo.local` i `pracownik@demo.local` przez Auth Admin API (imię i rola w `app_metadata`), potem wywołanie `seed_demo_appointments`: 25 wizyt względem bieżącego tygodnia, w tym historia z przeszłości i 2 anulowane, z `created_by` ustawionym na konta demo. Skrypt jest idempotentny. Lokalnie bierze adres i klucz z `supabase status`, w chmurze ze zmiennych `SUPABASE_URL` i `SUPABASE_SECRET_KEY`. Bez ręcznych wpisów do `auth.users`.
+  - `scripts/seed-demo.ts` (`npm run seed:demo`, a całość od zera: `npm run db:reset`): konta demo `admin@demo.local` i `pracownik@demo.local` przez Auth Admin API (imię i rola w `app_metadata`), potem wywołanie `seed_demo_appointments`: 25 wizyt względem bieżącego tygodnia, w tym historia z przeszłości i 2 anulowane, z `created_by` ustawionym na konta demo. Skrypt jest idempotentny. Lokalnie bierze adres i klucz z `supabase status`, w chmurze ze zmiennych `SUPABASE_URL` i `SUPABASE_SECRET_KEY`, a hasła z `DEMO_ADMIN_PASSWORD` i `DEMO_EMPLOYEE_PASSWORD` (tam wymagane; domyślne `demo1234` działa tylko lokalnie). Bez ręcznych wpisów do `auth.users`.

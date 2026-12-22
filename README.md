@@ -2,16 +2,18 @@
 
 Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym (zadanie rekrutacyjne). Wszystkie dane są **fikcyjne**.
 
-> Status: **aplikacja działa w całości na lokalnym Supabase** (Auth, Postgres z RLS i regułami rezerwacji, Edge Function `admin-users`). Logowanie lokalnie: `admin@demo.local` / `pracownik@demo.local`, hasło `demo1234`. Baza, konta demo i Edge Function działają też w Supabase Cloud (z innymi hasłami). Następny krok: frontend na Vercel.
+> Status: **aplikacja działa online**: frontend na Vercel, baza, Auth i Edge Function `admin-users` w Supabase Cloud (region UE). Całość można też uruchomić lokalnie.
 
 ## Demo
-- Aplikacja: _TBD (Vercel)_
+- Aplikacja: https://beauty-reservation-ten.vercel.app
 - Konta testowe:
 
-| Rola | Login | Hasło |
-|---|---|---|
-| Administrator | `admin@demo.local` | _TBD_ |
-| Pracownik | `pracownik@demo.local` | _TBD_ |
+| Rola | Login |
+|---|---|
+| Administrator | `admin@demo.local` |
+| Pracownik | `pracownik@demo.local` |
+
+Hasła do wersji online przekazujemy osobno. Celowo nie ma ich w repozytorium, bo konto administratora może zmieniać dane i konta. Lokalnie oba konta mają hasło `demo1234`.
 
 ## Funkcje
 - **Administrator:** usługi (nazwa, czas trwania, cena), godziny pracy gabinetu i konta pracowników (zakładanie, role, dezaktywacja), plus wszystko, co może pracownik.
@@ -34,10 +36,8 @@ Vue 3 · Vite · TypeScript · Vue Router · Nuxt UI · Zod · Supabase (Postgre
 Dokumentacja opisuje **aktualny** stan aplikacji i jest aktualizowana razem z kodem.
 
 ## Uruchomienie lokalne
-_Do uzupełnienia po implementacji._ Planowany przebieg:
-
 ### Wymagania
-- Node.js 22+ (LTS), npm
+- Node.js 22.18+ albo 24.12+, npm
 - Docker (dla lokalnego Supabase)
 - Supabase CLI instaluje się z projektem (`npm install`), osobna instalacja nie jest potrzebna
 
@@ -47,8 +47,8 @@ git clone https://github.com/radoslawbilke/beauty-reservation.git && cd beauty-r
 npm install
 npx supabase start          # lokalny Supabase w Dockerze
 npm run db:reset            # migracje + seed.sql + konta demo i wizyty (scripts/seed-demo.ts)
-npx supabase functions serve # Edge Function admin-users (osobny terminal)
-cp .env.example .env        # wpisz VITE_SUPABASE_URL i VITE_SUPABASE_PUBLISHABLE_KEY z wyjścia `supabase start`
+cp .env.example .env        # domyślne wartości lokalne; w razie różnic wpisz te z `npx supabase status`
+npx supabase functions serve # Edge Function admin-users (zostaw działające, dalej w osobnym terminalu)
 npm run dev                 # http://localhost:5173
 ```
 
@@ -63,7 +63,19 @@ npm run lint && npm run typecheck && npm run build
 Testów automatycznych świadomie nie ma (krótkie zadanie rekrutacyjne). Sposób ręcznej weryfikacji i to, co dodalibyśmy produkcyjnie, opisuje [docs/02-architecture.md](docs/02-architecture.md#5-weryfikacja).
 
 ## Wdrożenie
-_Do uzupełnienia._ Supabase Cloud (`supabase db push`, `supabase functions deploy admin-users`) + Vercel jako hosting statyczny (zmienne `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
+Push na `main` publikuje frontend automatycznie. Bazę i Edge Function wdraża się ręcznie. Pierwsze wdrożenie:
+
+1. **Baza i funkcja** (Supabase Cloud, włączone Data API i automatyczne nadawanie dostępu do nowych tabel):
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push --remote --include-seed   # migracje + fikcyjne dane z seed.sql (tylko za pierwszym razem)
+   npx supabase functions deploy admin-users --use-api
+   ```
+   Kolejne migracje: `npx supabase db push --remote`. Bez `--remote` komenda działa na lokalnej bazie.
+2. **Rejestracja publiczna:** wyłączona w panelu (Authentication → Sign In / Providers → Allow new users to sign up). Migracje nie przenoszą tego ustawienia z `config.jsonc`.
+3. **Konta demo i wizyty:** `npm run seed:demo` ze zmiennymi `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DEMO_ADMIN_PASSWORD` i `DEMO_EMPLOYEE_PASSWORD`. Bez własnych haseł skrypt nie uruchomi się poza lokalną bazą.
+4. **Vercel:** import repozytorium (preset Vite) i zmienne `VITE_SUPABASE_URL` oraz `VITE_SUPABASE_PUBLISHABLE_KEY`. Trasy SPA obsługuje `vercel.json`. Klucza sekretnego nie dodajemy, frontend go nie używa.
 
 ## Decyzje i ograniczenia
 - Jeden gabinet jako jeden zasób, więc wizyty nie mogą się nakładać globalnie.

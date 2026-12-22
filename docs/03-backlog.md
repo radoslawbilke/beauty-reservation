@@ -46,11 +46,11 @@ Wszystkie ekrany z makiet działają na warstwie danych w pamięci (`src/api`), 
 - [x] **T4.4** Edge Function `admin-users` (GET/POST/PATCH): weryfikacja JWT, sprawdzenie roli admina, walidacja Zod, ochrona ostatniego admina, operacje przez `service_role`, blokada logowania przy dezaktywacji. Podpięcie ekranu kont. (US-09) **L**
 - [x] **T4.5** Usunięcie mocka i ręczna weryfikacja wszystkich user stories na lokalnym Supabase (scenariusze z architektury, § 5). **M**
 
-## E5. Wdrożenie i oddanie (później, na razie pracujemy lokalnie)
+## E5. Wdrożenie i oddanie
 - [x] **T5.1** Repozytorium na GitHubie: prywatne, dostęp przez zaproszenie (Settings → Collaborators); można je później upublicznić, historia nie zawiera sekretów. **S**
 - [x] **T5.2** Supabase Cloud (region EU): migracje (`db push`), deploy Edge Function (`functions deploy admin-users`), seed i konta demo (`seed-demo.ts`), wyłączona rejestracja publiczna. **S**
-- [ ] **T5.3** Deploy SPA na Vercel: build statyczny, rewrite tras do `index.html`, zmienne `VITE_*`, sprawdzenie na produkcji. **S**
-- [ ] **T5.4** README: link do demo, dane logowania, instrukcja uruchomienia (uzupełnienie TBD). **S**
+- [x] **T5.3** Deploy SPA na Vercel: build statyczny, rewrite tras do `index.html`, zmienne `VITE_*`, sprawdzenie na produkcji. **S**
+- [x] **T5.4** README: link do demo, loginy (hasła przekazywane osobno), instrukcja uruchomienia i wdrożenia. **S**
 - [ ] **T5.5** Przegląd końcowy: każda user story sprawdzona ręcznie z kryteriami akceptacji (w tym próba podwójnej rezerwacji z dwóch kart przeglądarki), przegląd bezpieczeństwa (RLS, Edge Function, `service_role` tylko po stronie serwera, brak sekretów w repo i w bundlu). **M**
 
 ---
