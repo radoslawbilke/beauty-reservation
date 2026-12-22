@@ -14,13 +14,7 @@ Mini-aplikacja do rezerwacji wizyt w gabinecie kosmetycznym. Wszystkie dane są 
 | Administrator | `admin@demo.local`     |
 | Pracownik     | `pracownik@demo.local` |
 
-Hasła do wersji online przekazujemy osobno. Celowo nie ma ich w repozytorium, bo konto administratora może zmieniać dane i konta.
-
-### Co warto sprawdzić
-1. **Podwójna rezerwacja:** otwórz kalendarz w dwóch oknach (np. zwykłym i prywatnym), wybierz ten sam wolny termin i zapisz w obu. Uda się tylko pierwszy zapis, drugie okno pokaże „Termin jest już zajęty”.
-2. **Role:** administrator ma dodatkowo usługi, godziny pracy i konta. Pracownik ich nie zmieni, także bezpośrednio przez API, bo pilnuje tego baza.
-3. **Dezaktywacja konta:** załóż nowe konto pracownika, zaloguj się na nie w drugim oknie i dezaktywuj je jako administrator. Traci dostęp do danych od razu, mimo otwartej sesji.
-4. **Karta klienta:** wywiad zdrowotny i historia wizyt, np. u Marty Wiśniewskiej.
+Hasła do wersji online przekazujemy osobno.
 
 ## Funkcje
 
@@ -75,6 +69,7 @@ npm run lint && npm run typecheck && npm run build
 Testów automatycznych świadomie nie ma - krótkie zadanie.
 
 ## Wdrożenie
+
 Frontend publikuje Vercel, automatycznie po każdym pushu na `main`. Baza, Auth i Edge Function działają w Supabase Cloud (region UE). Kroki: [docs/02-architecture.md](docs/02-architecture.md#6-środowiska-i-wdrożenie).
 
 ## Decyzje i ograniczenia
