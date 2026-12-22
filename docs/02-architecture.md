@@ -125,16 +125,14 @@ Klucz `service_role` jest dostępny tylko w środowisku funkcji (sekrety Supabas
 
 Wszystkie formularze dodawania i edycji (wizyta, klient, usługa, konto) to okna modalne o jednym wyglądzie (`src/utils/modal.ts`).
 
-**Kalendarz** to własny komponent (siatka CSS, pozycjonowanie wizyt po minutach), a nie FullCalendar. Potrzebujemy tylko widoku tygodnia i dnia z jednym zasobem, a własna siatka jest prosta, w pełni zgodna z makietą i nie wymaga nadpisywania stylów biblioteki.
+**Kalendarz** to własny komponent (siatka CSS, pozycjonowanie wizyt po minutach), a nie FullCalendar. Potrzebujemy tylko widoku tygodnia i dnia z jednym zasobem, a własna siatka jest prosta, w pełni zgodna ze stylem aplikacji i nie wymaga nadpisywania stylów biblioteki.
 
 ### Warstwa danych
 Widoki nie wołają Supabase bezpośrednio, tylko funkcje z `src/api` (np. `listAppointments`, `createAppointment`), które zwracają typy domenowe z `src/types/domain.ts` i rzucają `ApiError` z kodem domenowym (`slot_taken`, `outside_hours`, …). Na etapie frontendu `src/api` działa w pamięci przeglądarki i odtwarza reguły bazy, a potem dostaje implementację na supabase-js o tych samych sygnaturach. Komponenty się przy tym nie zmieniają.
 
 **Błędy:** formularze pokazują komunikat `ApiError` przy polu lub w oknie. Błędy, których ekran sam nie obsłużył (np. przy wczytywaniu danych), łapie `onErrorCaptured` w `App.vue` i pokazuje toast. Przy `forbidden` aplikacja ponownie pobiera sesję: gdy jej nie ma (wygasła, konto wyłączone), wylogowuje i przenosi do logowania, a gdy zmieniła się tylko rola, wraca do kalendarza. Odpowiedzi, które przyszły za późno (szybkie przełączanie tygodni lub dat), są pomijane.
 
-Guard w Vue Router (`router.beforeEach`): trasy z `meta.requiresAuth` bez sesji przekierowują do `/login`, a `meta.requiresAdmin` dla nie-admina do `/calendar`. Guard to tylko wygoda UX, a dostęp do danych i tak pilnuje RLS. Nawigacja zależy od roli.
-
-Makiety ekranów: https://claude.ai/artifact/N5pKFs2WNBCbJKrBGeKWPa
+Guard w Vue Router (`router.beforeEach`): trasy bez `meta.public` wymagają sesji, a bez niej przekierowują do `/login`, a `meta.requiresAdmin` dla nie-admina do `/calendar`. Guard to tylko wygoda UX, a dostęp do danych i tak pilnuje RLS. Nawigacja zależy od roli.
 
 ### Styl wizualny
 Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, nagłówki wersalikami z rozstrzeleniem, lekko zaokrąglone narożniki i cienkie linie.
@@ -178,7 +176,7 @@ docs/
 `computeFreeSlots(date, workingHours, appointments, durationMin, now, step=15)` to czysta funkcja w TS, która podpowiada terminy w UI. Ostatecznie decyduje baza: przy błędzie `23P01` (exclusion violation) pokazujemy „Termin jest już zajęty” i odświeżamy dane. Błędy z triggera (`P0001` z kodem w komunikacie) mapujemy na polskie komunikaty (`src/api/errors.ts`). Dodatkowo: `23503` → klient albo usługa z wizytami, `23505` na `services_name_unique` → nazwa usługi zajęta, `42501` → brak uprawnień. UPDATE lub DELETE, którego RLS nie przepuściło, nie daje błędu, tylko 0 zmienionych wierszy, więc warstwa `src/api` traktuje 0 wierszy jako brak uprawnień. Wylogowanie w innej karcie albo nieudane odświeżenie sesji (`SIGNED_OUT` z `onAuthStateChange`) przenosi na ekran logowania.
 
 ## 5. Weryfikacja
-Testów automatycznych świadomie nie piszemy, bo to krótkie zadanie rekrutacyjne. Każdą user story sprawdzamy ręcznie na lokalnym Supabase według kryteriów akceptacji. Kluczowe scenariusze:
+Testy automatyczne są poza zakresem tego zadania, ich plan jest na końcu tego rozdziału. Każdą user story sprawdzamy ręcznie na lokalnym Supabase według kryteriów akceptacji. Kluczowe scenariusze:
 - dwie wizyty w tym samym terminie z dwóch kart przeglądarki: druga dostaje „Termin jest już zajęty”, wizyty stykające się (10:00–11:00 i 11:00) przechodzą,
 - anulowanie zwalnia termin, wizyty poza godzinami pracy i w przeszłości są odrzucane,
 - RLS: zapytanie do API kluczem anon (bez logowania) nie zwraca klientów ani wywiadu, pracownik nie zmieni usług ani swojej roli, dezaktywowany pracownik traci dostęp,

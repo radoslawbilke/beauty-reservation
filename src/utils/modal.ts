@@ -1,4 +1,4 @@
-// Wspólny wygląd okien modalnych (UModal), żeby wszystkie okna wyglądały jak okno wizyty z makiety.
+// Wspólny wygląd okien modalnych (UModal).
 
 export const modalClose = { color: 'neutral', variant: 'ghost' } as const
 

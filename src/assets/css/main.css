@@ -55,7 +55,7 @@
   --color-ok-soft: #e7efe4;
   --color-muted-deep: #5c5d61; /* tekst szarego badge */
 
-  /* Rozmiary tekstu z makiet */
+  /* Rozmiary tekstu */
   --text-micro: 9px;
   --text-tag: 10px; /* etykiety wersalikami, badge */
   --text-caption: 11px;
@@ -156,7 +156,7 @@
   grid-template-columns: 48px 1fr;
 }
 
-/* ---------- Komponenty z makiet ---------- */
+/* ---------- Komponenty ---------- */
 
 @layer components {
   .lbl {

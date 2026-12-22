@@ -99,7 +99,7 @@ Jako administrator zakładam konta pracowników, zmieniam ich role, dezaktywuję
 - **Strefa czasowa:** gabinet działa w `Europe/Warsaw`, zapis w `timestamptz` (UTC).
 - **RODO:** wywiad zdrowotny to dane szczególnej kategorii. W demo są tylko dane fikcyjne, a w README opisujemy, co trzeba by dodać produkcyjnie (zgody, retencja, audyt odczytów).
 - **UX:** responsywność (tablet w recepcji), język polski.
-- **Jakość:** TypeScript strict, lint i typecheck. Testów automatycznych świadomie nie piszemy (krótkie zadanie rekrutacyjne), a każdą user story sprawdzamy ręcznie według kryteriów akceptacji.
+- **Jakość:** TypeScript strict, lint i typecheck. Testy automatyczne są poza zakresem (plan na produkcję: [02-architecture.md](02-architecture.md#5-weryfikacja)), a każdą user story sprawdzamy ręcznie według kryteriów akceptacji.
 
 ## 6. Poza zakresem (świadomie)
 Wielu pracowników jako osobne zasoby, przerwy w ciągu dnia i dni wolne/święta, powiadomienia SMS/e-mail, rezerwacja przez klienta, płatności, reset hasła i zaproszenia e-mailem.

@@ -44,7 +44,7 @@ Frontend publikuje Vercel, automatycznie po każdym pushu na `main`. Baza, Auth 
 
 ## Decyzje i ograniczenia
 
-- Testów automatycznych świadomie nie ma - krótkie zadanie.
+- Testów automatycznych nie ma ze względu na zakres zadania, a user stories są sprawdzone ręcznie. Plan testów na produkcję: [docs/02-architecture.md](docs/02-architecture.md#5-weryfikacja).
 - Jeden gabinet jako jeden zasób, więc wizyty nie mogą się nakładać globalnie.
 - Każdy dzień ma jeden przedział godzin pracy. Przerw, świąt i dni wolnych nie obsługujemy.
 - Anulowanie nie kasuje wizyty, tylko zmienia jej status i zwalnia termin.

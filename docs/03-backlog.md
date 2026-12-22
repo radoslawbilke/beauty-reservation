@@ -1,6 +1,6 @@
 # 03. Backlog
 
-Status: **w realizacji** · Ostatnia aktualizacja: 2026-12-21
+Status: **zakończony** · Ostatnia aktualizacja: 2026-12-22
 
 Zadania są ułożone w kolejności realizacji. Każde zadanie to osobny commit, a zadanie jest skończone dopiero wtedy, gdy spełnia „Definition of Done”. Odhaczamy `[x]` na bieżąco.
 

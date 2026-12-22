@@ -209,7 +209,7 @@ const rows = computed(() => {
     text: x.text,
     answer: x.kind === 'bool' ? (q[x.key] ? 'Tak' : 'Nie') : PREGNANCY_LABEL[q.pregnancy],
     yes: isYes(x, q),
-    details: q[x.details] ?? '',
+    details: q[x.details],
   }))
 })
 
@@ -219,8 +219,7 @@ const updatedBy = computed(
 
 function startEdit() {
   const q = props.questionnaire
-  // starsze wpisy mogą nie mieć nowych pól, więc uzupełniamy je pustymi wartościami
-  Object.assign(form, q ? { ...empty, ...q } : empty)
+  Object.assign(form, q ?? empty)
   error.value = ''
   editing.value = true
 }
