@@ -145,7 +145,7 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 | `ink` | `#222325` | nagłówki, główne przyciski |
 | `text` / `muted` | `#36373A` / `#6B6C70` | tekst, opisy |
 | `gold` | `#C59356` (tekst: `#8A6232`) | akcenty, etykiety sekcji. Czysty `#C59356` ma za słaby kontrast na białym, żeby nadawał się na tekst |
-| `beige` / `peach` | `#EAD9C5` / `#F9D5C6` | bloki wizyt w kalendarzu |
+| `beige` | `#EAD9C5` | bloki wizyt w kalendarzu |
 | `danger` | `#A3401F`, tło `#F9E3DA` | błędy, anulowanie |
 
 - **Typografia:** Jost z Google Fonts w całej aplikacji (nagłówki, etykiety, przyciski wersalikami, z rozstrzeleniem 1 px na etykietach i przyciskach, 3–4 px w tytułach).

@@ -153,11 +153,7 @@
             type="button"
             class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-0.5 text-left text-ink"
             :class="[
-              ev.a.status === 'cancelled'
-                ? 'bg-line-soft text-faint line-through'
-                : ev.short
-                  ? 'bg-peach'
-                  : 'bg-beige',
+              ev.a.status === 'cancelled' ? 'bg-line-soft text-faint line-through' : 'bg-beige',
               { 'opacity-55': ev.past },
             ]"
             :style="{
@@ -204,10 +200,7 @@
 
   <div class="flex flex-wrap gap-5 text-sm text-muted">
     <span class="flex items-center gap-2"
-      ><span class="size-3.5 rounded-xs bg-peach"></span>Do 1 h</span
-    >
-    <span class="flex items-center gap-2"
-      ><span class="size-3.5 rounded-xs bg-beige"></span>Powyżej 1 h</span
+      ><span class="size-3.5 rounded-xs bg-beige"></span>Wizyta</span
     >
     <span class="flex items-center gap-2"
       ><span class="hatch size-3.5 rounded-xs"></span>Poza godzinami pracy</span
@@ -391,7 +384,6 @@ function eventsFor(day: Date) {
       height: px(a.durationMinutes),
       left: `calc(${(lane[i]! / lanes) * 100}% + 4px)`,
       width: `calc(${100 / lanes}% - 8px)`,
-      short: a.durationMinutes <= 60,
       past: new Date(a.endAt) <= now.value,
       label: [
         formatShortDay(a.startAt),
