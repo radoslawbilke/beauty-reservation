@@ -4,10 +4,11 @@ export const clientSchema = z
   .object({
     firstName: z.string().trim().min(1, 'Podaj imię.'),
     lastName: z.string().trim().min(1, 'Podaj nazwisko.'),
+    // Pole wpuszcza same cyfry; spacje, „-” i „+” mogą mieć numery zapisane wcześniej.
     phone: z
       .string()
       .trim()
-      .refine((v) => v === '' || /^[+\d][\d\s-]{6,}$/.test(v), 'Nieprawidłowy numer telefonu.'),
+      .refine((v) => v === '' || /^[+\d][\d -]{6,24}$/.test(v), 'Nieprawidłowy numer telefonu.'),
     email: z
       .string()
       .trim()

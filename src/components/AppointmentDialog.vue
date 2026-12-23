@@ -442,7 +442,7 @@ function onClientCreated(c: Client) {
 const statusLabel = computed(() => {
   if (!original.value) return 'Rezerwacja'
   if (isCancelled.value) return 'Wizyta · anulowana'
-  return isPast.value ? 'Wizyta · odbyta' : 'Wizyta · zarezerwowana'
+  return isPast.value ? 'Wizyta · zakończona' : 'Wizyta · zarezerwowana'
 })
 </script>
 

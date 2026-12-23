@@ -37,11 +37,15 @@
             <label class="lbl" for="cf-phone">Telefon</label>
             <input
               id="cf-phone"
-              v-model="form.phone"
+              :value="form.phone"
               class="fld"
               type="tel"
+              inputmode="numeric"
+              autocomplete="off"
               :aria-invalid="!!errors.phone"
+              @input="onPhoneInput"
             />
+            <span v-if="errors.phone" class="text-sm text-danger">{{ errors.phone }}</span>
           </div>
           <div class="flex flex-col gap-2">
             <label class="lbl" for="cf-email">E-mail</label>
@@ -50,13 +54,12 @@
               v-model="form.email"
               class="fld"
               type="email"
+              autocomplete="off"
               :aria-invalid="!!errors.email"
             />
+            <span v-if="errors.email" class="text-sm text-danger">{{ errors.email }}</span>
           </div>
         </div>
-        <span v-if="errors.phone || errors.email" class="-mt-2 text-sm text-danger">
-          {{ errors.phone || errors.email }}
-        </span>
         <div class="flex flex-col gap-2">
           <label class="lbl" for="cf-notes">Notatka</label>
           <textarea id="cf-notes" v-model="form.notes" class="fld" rows="3"></textarea>
@@ -104,6 +107,18 @@ watch(open, (isOpen) => {
   errors.value = {}
   serverError.value = ''
 })
+
+/** Telefon: zostają same cyfry, także po wklejeniu; kursor nie skacze na koniec. */
+function onPhoneInput(event: Event) {
+  const el = event.target as HTMLInputElement
+  const digits = el.value.replace(/\D/g, '')
+  if (digits !== el.value) {
+    const caret = el.value.slice(0, el.selectionStart ?? undefined).replace(/\D/g, '').length
+    el.value = digits
+    el.setSelectionRange(caret, caret)
+  }
+  form.phone = digits
+}
 
 async function submit() {
   const parsed = clientSchema.safeParse(form)

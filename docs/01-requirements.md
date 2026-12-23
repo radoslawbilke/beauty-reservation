@@ -60,7 +60,7 @@ Jako pracownik edytuję (klient, usługa, termin, notatka) i anuluję wizyty.
 
 ### US-08 Karta klienta
 Jako pracownik zakładam i edytuję kartę klienta z danymi kontaktowymi i wywiadem zdrowotnym.
-- AC1: Dane: imię, nazwisko (wymagane), telefon, e-mail (przynajmniej jedno z nich wymagane), notatka.
+- AC1: Dane: imię, nazwisko (wymagane), telefon, e-mail (przynajmniej jedno z nich wymagane), notatka. W pole telefonu można wpisać tylko cyfry, a format e-maila jest sprawdzany przy zapisie.
 - AC2: Wywiad zdrowotny, 5 pytań:
   1. Czy ma Pan/Pani alergie (np. na kosmetyki, lateks, leki)? *tak/nie + uwagi*
   2. Czy przyjmuje Pan/Pani na stałe leki? *tak/nie + uwagi*

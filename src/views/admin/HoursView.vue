@@ -19,6 +19,15 @@
         <span class="lbl !text-tag !text-muted">Do</span>
       </div>
       <div
+        v-if="loadState !== 'ready'"
+        class="border-b border-line-soft px-6 py-10 text-center text-body text-muted"
+      >
+        <template v-if="loadState === 'failed'"
+          >Nie udało się wczytać danych. Odśwież stronę.</template
+        >
+        <span v-else class="spinner" role="status" aria-label="Wczytywanie danych"></span>
+      </div>
+      <div
         v-for="r in rows"
         :key="r.weekday"
         class="grid grid-cols-2 items-center gap-3 border-b border-line-soft px-6 py-3 sm:grid-cols-hours sm:gap-4"
@@ -51,13 +60,18 @@
       </div>
       <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <span class="text-sm" :class="invalid.length ? 'text-danger' : 'text-muted'">
-          <template v-if="invalid.length"
+          <template v-if="loadState !== 'ready'"></template>
+          <template v-else-if="invalid.length"
             >Godzina zamknięcia musi być późniejsza niż otwarcia.</template
           >
           <template v-else-if="dirty">Masz niezapisane zmiany.</template>
           <template v-else>Wszystkie zmiany są zapisane.</template>
         </span>
-        <button type="submit" class="btn btn-primary" :disabled="saving || !!invalid.length">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          :disabled="loadState !== 'ready' || saving || !!invalid.length"
+        >
           Zapisz godziny
         </button>
       </div>
@@ -72,7 +86,7 @@
           </p>
         </div>
 
-        <div class="flex gap-6">
+        <div v-if="loadState === 'ready'" class="flex gap-6">
           <div class="flex flex-col">
             <span class="font-display text-stat font-light text-ink">{{ totals.label }}</span>
             <span class="text-note text-muted">otwarte w tygodniu</span>
@@ -83,7 +97,11 @@
           </div>
         </div>
 
-        <div class="flex flex-col gap-2.5" aria-label="Godziny otwarcia w tygodniu">
+        <div
+          v-if="loadState === 'ready'"
+          class="flex flex-col gap-2.5"
+          aria-label="Godziny otwarcia w tygodniu"
+        >
           <div v-for="r in rows" :key="r.weekday" class="grid grid-cols-day-bar items-center gap-3">
             <span class="font-display text-tag font-semibold tracking-caps text-muted">{{
               DAY_SHORT[r.weekday - 1]
@@ -187,6 +205,7 @@ interface Row {
 
 const toast = useToast()
 const rows = ref<Row[]>([])
+const loadState = ref<'loading' | 'ready' | 'failed'>('loading')
 const saving = ref(false)
 const upcoming = ref<Appointment[]>([])
 const services = ref<Service[]>([])
@@ -194,7 +213,13 @@ const clients = ref<Client[]>([])
 const saved = ref('')
 
 onMounted(async () => {
-  const hours = await api.listWorkingHours()
+  let hours: WorkingHours[]
+  try {
+    hours = await api.listWorkingHours()
+  } catch (e) {
+    loadState.value = 'failed'
+    throw e // toast pokazuje App.vue
+  }
   rows.value = hours.map((h) => ({
     weekday: h.weekday,
     open: !!h.opensAt,
@@ -202,6 +227,7 @@ onMounted(async () => {
     to: h.closesAt ?? '17:00',
   }))
   saved.value = JSON.stringify(rows.value)
+  loadState.value = 'ready'
   const now = new Date()
   ;[services.value, clients.value, upcoming.value] = await Promise.all([
     api.listServices(),

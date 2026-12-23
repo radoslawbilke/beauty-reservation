@@ -346,6 +346,28 @@
     border: 1px solid var(--color-line);
   }
 
+  /* kółko wczytywania danych */
+  .spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--color-line);
+    border-top-color: var(--color-gold-500);
+    border-radius: 50%;
+    vertical-align: middle;
+    animation: spinner-turn 0.8s linear infinite;
+  }
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation-duration: 3s;
+    }
+  }
+
   /* kreskowanie „poza godzinami pracy” */
   .hatch {
     background: repeating-linear-gradient(

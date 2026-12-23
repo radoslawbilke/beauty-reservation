@@ -173,7 +173,7 @@ function status(a: Appointment) {
       label: a.cancelReason ? `Anulowana · ${a.cancelReason}` : 'Anulowana',
       cls: 'badge-danger',
     }
-  if (new Date(a.endAt) < new Date()) return { label: 'Odbyta', cls: 'badge-muted' }
+  if (new Date(a.endAt) < new Date()) return { label: 'Zakończona', cls: 'badge-muted' }
   return { label: 'Zaplanowana', cls: 'badge-ok' }
 }
 

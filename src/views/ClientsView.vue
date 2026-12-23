@@ -2,7 +2,9 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1.5">
       <h1 class="page-title">Klienci</h1>
-      <div class="text-base text-muted">{{ clients.length }} kart klientów</div>
+      <div class="text-base text-muted">
+        {{ loadState === 'ready' ? `${clients.length} kart klientów` : 'Karty klientów' }}
+      </div>
     </div>
     <button type="button" class="btn btn-primary" @click="dialog = true">+ Nowy klient</button>
   </header>
@@ -31,6 +33,7 @@
         </tr>
       </thead>
       <tbody>
+        <TableLoader v-if="loadState !== 'ready'" :columns="6" :failed="loadState === 'failed'" />
         <tr v-for="c in visible" :key="c.id">
           <th scope="row">
             <RouterLink
@@ -50,7 +53,7 @@
             </span>
           </td>
         </tr>
-        <tr v-if="!loading && !visible.length">
+        <tr v-if="loadState === 'ready' && !visible.length">
           <td colspan="6" class="!py-10 text-center text-muted">
             {{
               query
@@ -63,7 +66,10 @@
     </table>
   </div>
 
-  <div class="flex items-center justify-between gap-4 text-sm text-muted">
+  <div
+    v-if="loadState === 'ready'"
+    class="flex items-center justify-between gap-4 text-sm text-muted"
+  >
     <span>{{ rangeLabel }}</span>
     <div class="flex gap-2">
       <button
@@ -97,20 +103,26 @@ import * as api from '@/api'
 import type { ClientListItem } from '@/api'
 import type { Client } from '@/types/domain'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
+import TableLoader from '@/components/TableLoader.vue'
 import { formatDate } from '@/utils/dates'
 
 const PAGE_SIZE = 10
 const router = useRouter()
 
 const clients = ref<ClientListItem[]>([])
-const loading = ref(true)
+const loadState = ref<'loading' | 'ready' | 'failed'>('loading')
 const query = ref('')
 const page = ref(0)
 const dialog = ref(false)
 
 onMounted(async () => {
-  clients.value = await api.listClients()
-  loading.value = false
+  try {
+    clients.value = await api.listClients()
+    loadState.value = 'ready'
+  } catch (e) {
+    loadState.value = 'failed'
+    throw e // toast pokazuje App.vue
+  }
 })
 
 const norm = (s: string) =>
