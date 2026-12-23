@@ -152,7 +152,7 @@ Elegancki, minimalistyczny styl gabinetu beauty: ciepłe tło, złote akcenty, n
 - **Komponenty:** zaokrąglenia 4 px (`rounded-sm`: badge, bloki wizyt), 6 px (`rounded-md`: przyciski, pola, komunikaty) i 8 px (`rounded-lg`: panele, tabele, okna), przyciski główne grafitowe z jasnym tekstem, drugorzędne z obramowaniem, cele dotyku ≥ 44 px.
 - **Tokeny w kodzie:** wszystkie kolory, rozmiary tekstu (`text-body`, `text-note`, `text-title`…), rozstrzelenie liter i triki układu (`layout-main`, `split-side`, `grid-cols-hours`) mają nazwy w `src/assets/css/main.css`. W szablonach nie używamy wartości w nawiasach (`text-[#6B6C70]`, `flex-[999_1_560px]`), tylko nazw, np. `text-muted`. Szerokości bierzemy ze skali Tailwinda (`max-w-140` = 560 px). Nowe nazwy rozmiarów tekstu trzeba też dopisać do `twMergeConfig` w `vite.config.ts`, bo Nuxt UI łączy klasy przez tailwind-merge.
 
-- **Wczytywanie danych:** tabele klientów, usług, kont i godzin pracy pokazują kółko wczytywania (klasa `.spinner` w `main.css`, w tabelach przez `TableLoader.vue`). Gdy dane się nie wczytają, w ich miejscu jest komunikat.
+- **Wczytywanie danych:** tabele klientów, usług, kont i godzin pracy pokazują kółko wczytywania (klasa `.spinner` w `main.css`, w tabelach przez `TableLoader.vue`). Kalendarz jest wtedy lekko przyciemniony, z kółkiem na środku. Gdy dane się nie wczytają, w ich miejscu jest komunikat.
 
 
 ```

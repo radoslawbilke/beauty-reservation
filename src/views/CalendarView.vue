@@ -55,131 +55,150 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto rounded-lg border border-line bg-white">
-    <div
-      class="grid"
-      :style="{
-        gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))`,
-        minWidth: view === 'week' ? '860px' : '0',
-      }"
-    >
-      <!-- nagłówki dni -->
-      <div class="h-14 border-b border-line"></div>
+  <div class="relative" :aria-busy="overlay === 'loading'">
+    <div class="overflow-x-auto rounded-lg border border-line bg-white">
       <div
-        v-for="d in days"
-        :key="'h' + toDateKey(d)"
-        class="flex h-14 flex-col items-center justify-center border-l border-line"
-        :class="isToday(d) ? 'border-b-2 !border-b-gold-500 bg-ivory' : 'border-b'"
-      >
-        <span
-          class="font-display text-tag font-semibold tracking-caps"
-          :class="isToday(d) ? 'text-gold-700' : 'text-muted'"
-          >{{ DAY_SHORT[weekday(d) - 1] }}</span
-        >
-        <span class="text-lg text-ink" :class="{ 'font-semibold': isToday(d) }">{{
-          d.getDate()
-        }}</span>
-      </div>
-
-      <!-- oś godzin -->
-      <div class="flex flex-col text-xs text-muted">
-        <div
-          v-for="h in hourLabels"
-          :key="h"
-          class="box-border pt-1 pr-2 text-right"
-          :style="{ height: HOUR_PX + 'px' }"
-        >
-          {{ h }}
-        </div>
-      </div>
-
-      <!-- kolumny dni -->
-      <div
-        v-for="d in days"
-        :key="toDateKey(d)"
-        class="relative cursor-pointer border-l border-line"
+        class="grid"
         :style="{
-          height: gridHeight + 'px',
-          background: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, var(--color-line-soft) ${HOUR_PX - 1}px ${HOUR_PX}px)`,
+          gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))`,
+          minWidth: view === 'week' ? '860px' : '0',
         }"
-        @click.self="onColumnClick(d, $event)"
       >
-        <template v-if="hoursFor(d)">
-          <div
-            v-if="hoursFor(d)!.open > gridStart"
-            class="hatch absolute inset-x-0 top-0 cursor-not-allowed"
-            title="Poza godzinami pracy"
-            :style="{ height: px(hoursFor(d)!.open - gridStart) + 'px' }"
-            @click="notBookable('closed')"
-          ></div>
-          <div
-            v-if="hoursFor(d)!.close < gridEnd"
-            class="hatch absolute inset-x-0 bottom-0 cursor-not-allowed"
-            title="Poza godzinami pracy"
-            :style="{ top: px(hoursFor(d)!.close - gridStart) + 'px' }"
-            @click="notBookable('closed')"
-          ></div>
-        </template>
+        <!-- nagłówki dni -->
+        <div class="h-14 border-b border-line"></div>
         <div
-          v-else
-          class="hatch absolute inset-0 flex cursor-not-allowed items-center justify-center"
-          title="Gabinet zamknięty"
-          @click="notBookable('closed')"
+          v-for="d in days"
+          :key="'h' + toDateKey(d)"
+          class="flex h-14 flex-col items-center justify-center border-l border-line"
+          :class="isToday(d) ? 'border-b-2 !border-b-gold-500 bg-ivory' : 'border-b'"
         >
           <span
-            class="rounded-sm bg-white px-2.5 py-1.5 font-display text-tag font-semibold tracking-caps text-muted uppercase"
-            >Zamknięte</span
+            class="font-display text-tag font-semibold tracking-caps"
+            :class="isToday(d) ? 'text-gold-700' : 'text-muted'"
+            >{{ DAY_SHORT[weekday(d) - 1] }}</span
           >
+          <span class="text-lg text-ink" :class="{ 'font-semibold': isToday(d) }">{{
+            d.getDate()
+          }}</span>
         </div>
 
-        <div
-          v-if="pastUntil(d) > gridStart"
-          class="past absolute inset-x-0 top-0 z-1 cursor-not-allowed"
-          title="Ten termin już minął"
-          :style="{ height: px(pastUntil(d) - gridStart) + 'px' }"
-          @click="notBookable('past')"
-        ></div>
-        <div
-          v-if="isToday(d) && pastUntil(d) > gridStart && pastUntil(d) < gridEnd"
-          class="pointer-events-none absolute inset-x-0 z-1 h-0.5 bg-gold-500"
-          :style="{ top: px(pastUntil(d) - gridStart) - 1 + 'px' }"
-          aria-hidden="true"
-        ></div>
+        <!-- oś godzin -->
+        <div class="flex flex-col text-xs text-muted">
+          <div
+            v-for="h in hourLabels"
+            :key="h"
+            class="box-border pt-1 pr-2 text-right"
+            :style="{ height: HOUR_PX + 'px' }"
+          >
+            {{ h }}
+          </div>
+        </div>
 
-        <button
-          v-for="ev in eventsFor(d)"
-          :key="ev.a.id"
-          type="button"
-          class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-0.5 text-left text-ink"
-          :class="[
-            ev.a.status === 'cancelled'
-              ? 'bg-line-soft text-faint line-through'
-              : ev.short
-                ? 'bg-peach'
-                : 'bg-beige',
-            { 'opacity-55': ev.past },
-          ]"
+        <!-- kolumny dni -->
+        <div
+          v-for="d in days"
+          :key="toDateKey(d)"
+          class="relative cursor-pointer border-l border-line"
           :style="{
-            top: ev.top + 2 + 'px',
-            height: ev.height - 4 + 'px',
-            left: ev.left,
-            width: ev.width,
+            height: gridHeight + 'px',
+            background: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, var(--color-line-soft) ${HOUR_PX - 1}px ${HOUR_PX}px)`,
           }"
-          :aria-label="ev.label"
-          @click="openEdit(ev.a)"
+          @click.self="onColumnClick(d, $event)"
         >
-          <div v-if="ev.height >= 48" class="text-xs leading-none text-cocoa">
-            {{ formatSpan(ev.a.startAt, ev.a.endAt) }}
+          <template v-if="hoursFor(d)">
+            <div
+              v-if="hoursFor(d)!.open > gridStart"
+              class="hatch absolute inset-x-0 top-0 cursor-not-allowed"
+              title="Poza godzinami pracy"
+              :style="{ height: px(hoursFor(d)!.open - gridStart) + 'px' }"
+              @click="notBookable('closed')"
+            ></div>
+            <div
+              v-if="hoursFor(d)!.close < gridEnd"
+              class="hatch absolute inset-x-0 bottom-0 cursor-not-allowed"
+              title="Poza godzinami pracy"
+              :style="{ top: px(hoursFor(d)!.close - gridStart) + 'px' }"
+              @click="notBookable('closed')"
+            ></div>
+          </template>
+          <div
+            v-else-if="referenceState === 'ready'"
+            class="hatch absolute inset-0 flex cursor-not-allowed items-center justify-center"
+            title="Gabinet zamknięty"
+            @click="notBookable('closed')"
+          >
+            <span
+              class="rounded-sm bg-white px-2.5 py-1.5 font-display text-tag font-semibold tracking-caps text-muted uppercase"
+              >Zamknięte</span
+            >
           </div>
-          <div class="text-sm leading-tight font-semibold">
-            {{ ev.height < 48 ? `${formatTime(ev.a.startAt)} ` : ''
-            }}{{ serviceName(ev.a.serviceId) }}
-          </div>
-          <div v-if="ev.height >= 72" class="truncate text-note">
-            {{ clientName(ev.a.clientId) }}
-          </div>
-        </button>
+
+          <div
+            v-if="pastUntil(d) > gridStart"
+            class="past absolute inset-x-0 top-0 z-1 cursor-not-allowed"
+            title="Ten termin już minął"
+            :style="{ height: px(pastUntil(d) - gridStart) + 'px' }"
+            @click="notBookable('past')"
+          ></div>
+          <div
+            v-if="isToday(d) && pastUntil(d) > gridStart && pastUntil(d) < gridEnd"
+            class="pointer-events-none absolute inset-x-0 z-1 h-0.5 bg-gold-500"
+            :style="{ top: px(pastUntil(d) - gridStart) - 1 + 'px' }"
+            aria-hidden="true"
+          ></div>
+
+          <button
+            v-for="ev in eventsFor(d)"
+            :key="ev.a.id"
+            type="button"
+            class="ev absolute z-2 box-border cursor-pointer overflow-hidden rounded-sm px-2 py-0.5 text-left text-ink"
+            :class="[
+              ev.a.status === 'cancelled'
+                ? 'bg-line-soft text-faint line-through'
+                : ev.short
+                  ? 'bg-peach'
+                  : 'bg-beige',
+              { 'opacity-55': ev.past },
+            ]"
+            :style="{
+              top: ev.top + 2 + 'px',
+              height: ev.height - 4 + 'px',
+              left: ev.left,
+              width: ev.width,
+            }"
+            :aria-label="ev.label"
+            @click="openEdit(ev.a)"
+          >
+            <div v-if="ev.height >= 48" class="text-xs leading-none text-cocoa">
+              {{ formatSpan(ev.a.startAt, ev.a.endAt) }}
+            </div>
+            <div class="text-sm leading-tight font-semibold">
+              {{ ev.height < 48 ? `${formatTime(ev.a.startAt)} ` : ''
+              }}{{ serviceName(ev.a.serviceId) }}
+            </div>
+            <div v-if="ev.height >= 72" class="truncate text-note">
+              {{ clientName(ev.a.clientId) }}
+            </div>
+          </button>
+        </div>
       </div>
+    </div>
+
+    <!-- poza przewijanym kontenerem, więc loader jest na środku także na wąskim ekranie -->
+    <div
+      v-if="overlay"
+      class="overlay absolute inset-0 z-3 flex items-center justify-center rounded-lg"
+      :class="{ 'overlay-delayed': referenceState === 'ready' && overlay === 'loading' }"
+    >
+      <span
+        v-if="overlay === 'loading'"
+        class="spinner"
+        role="status"
+        aria-label="Wczytywanie danych"
+      ></span>
+      <span v-else class="rounded-md bg-white px-5 py-4 text-body text-muted"
+        >Nie udało się wczytać danych. Odśwież stronę.</span
+      >
     </div>
   </div>
 
@@ -247,6 +266,17 @@ const hours = ref<WorkingHours[]>([])
 const services = ref<Service[]>([])
 const clients = ref<Client[]>([])
 const appointments = ref<Appointment[]>([])
+
+// Osobno godziny/usługi/klienci (raz) i wizyty (przy każdej zmianie zakresu dni).
+// Dopóki czegoś brakuje, kalendarz jest przyciemniony, a nie „zamknięty” albo pusty.
+type LoadState = 'loading' | 'ready' | 'failed'
+const referenceState = ref<LoadState>('loading')
+const appointmentsState = ref<LoadState>('loading')
+const overlay = computed(() => {
+  const states = [referenceState.value, appointmentsState.value]
+  if (states.includes('failed')) return 'failed'
+  return states.includes('loading') ? 'loading' : null
+})
 
 const days = computed(() => {
   if (view.value === 'day') return [cursor.value]
@@ -377,8 +407,17 @@ function eventsFor(day: Date) {
 }
 
 async function loadReference() {
-  ;[hours.value, services.value] = await Promise.all([api.listWorkingHours(), api.listServices()])
-  clients.value = await api.listClients()
+  try {
+    ;[hours.value, services.value, clients.value] = await Promise.all([
+      api.listWorkingHours(),
+      api.listServices(),
+      api.listClients(),
+    ])
+    referenceState.value = 'ready'
+  } catch (e) {
+    referenceState.value = 'failed'
+    throw e // toast pokazuje App.vue
+  }
 }
 
 let appointmentsRequest = 0
@@ -386,16 +425,23 @@ async function loadAppointments() {
   const request = ++appointmentsRequest
   const from = days.value[0]!
   const to = addDays(days.value[days.value.length - 1]!, 1)
-  const list = await api.listAppointments(from, to)
   // przy szybkim przełączaniu tygodni starsza odpowiedź może przyjść później: pomijamy ją
-  if (request === appointmentsRequest) appointments.value = list
+  try {
+    const list = await api.listAppointments(from, to)
+    if (request !== appointmentsRequest) return
+    appointments.value = list
+    appointmentsState.value = 'ready'
+  } catch (e) {
+    if (request === appointmentsRequest) appointmentsState.value = 'failed'
+    throw e // toast pokazuje App.vue
+  }
 }
 
-onMounted(async () => {
-  await loadReference()
-  await loadAppointments()
+onMounted(() => Promise.all([loadReference(), loadAppointments()]))
+watch([cursor, view], () => {
+  appointmentsState.value = 'loading'
+  return loadAppointments()
 })
-watch([cursor, view], loadAppointments)
 
 function move(dir: -1 | 1) {
   cursor.value = addDays(cursor.value, (view.value === 'week' ? 7 : 1) * dir)
@@ -445,6 +491,24 @@ const isToday = (d: Date) => sameDay(d, now.value)
 </script>
 
 <style scoped>
+.overlay {
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  cursor: progress;
+}
+/* na przyciemnionym tle domyślne kolory kółka są za jasne */
+.overlay .spinner {
+  border-color: white;
+  border-top-color: var(--color-gold-700);
+}
+/* zmiana tygodnia trwa zwykle ułamek sekundy: bez opóźnienia kalendarz by migał */
+.overlay-delayed {
+  animation: overlay-in 0.15s 0.2s backwards;
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
 /* przeszłość: półprzezroczysta szarość, wizyty pod spodem dalej widać */
 .past {
   background: color-mix(in srgb, var(--color-line) 55%, transparent);
